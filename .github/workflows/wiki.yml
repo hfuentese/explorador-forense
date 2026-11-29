@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths: ["wiki/**", ".github/workflows/wiki.yml"]
   workflow_dispatch:
+  # Se ejecuta sola cuando se crea la primera página de la Wiki desde la web.
+  gollum:
 
 permissions:
   contents: write
@@ -30,6 +32,10 @@ jobs:
           if ! git clone --depth 1 "$url" wiki_repo; then
             echo "::error::La Wiki aún no existe. Abra la pestaña Wiki, pulse «Create the first page» y guarde; luego vuelva a ejecutar esta acción."
             exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "gollum" ] && [ -f wiki_repo/Estado-actual.md ]; then
+            echo "La Wiki ya tiene contenido; no se sobrescriben las ediciones hechas en la web."
+            exit 0
           fi
           find wiki_repo -maxdepth 1 -name '*.md' -delete
           cp wiki/*.md wiki_repo/
