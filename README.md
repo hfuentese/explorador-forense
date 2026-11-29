@@ -58,6 +58,7 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 | 10 | Atajos de teclado | [docs/10-atajos-de-teclado.md](docs/10-atajos-de-teclado.md) |
 | 11 | Copia forense, extracción forense, actas y bitácoras | [docs/11-adquisicion-forense-y-bitacoras.md](docs/11-adquisicion-forense-y-bitacoras.md) |
 | — | Historial de cambios (1.0 → 1.7) | [CHANGELOG.md](CHANGELOG.md) |
+| — | Wiki: estado actual, hoja de ruta y preguntas frecuentes | [Wiki](https://github.com/hfuentese/explorador-forense/wiki) |
 
 ## Capturas
 
