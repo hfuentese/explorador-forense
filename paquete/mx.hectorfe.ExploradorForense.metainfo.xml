@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>mx.hectorfe.ExploradorForense</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Explorador Forense</name>
+  <summary>Administrador de archivos con herramientas forenses</summary>
+  <developer id="mx.hectorfe">
+    <name>M.C. Héctor Fuentes Estolano</name>
+  </developer>
+  <description>
+    <p>
+      Administrador de archivos de doble panel para Ubuntu pensado para el trabajo
+      pericial en informática forense.
+    </p>
+    <ul>
+      <li>Dos paneles con pestañas y paneles móviles: visor, propiedades, metadatos, hash y favoritos</li>
+      <li>Hash MD5, SHA-1 y SHA-256, copia verificada y listados forenses en CSV y HTML</li>
+      <li>Editor de permisos y propietario, vista plana y búsqueda por nombre y contenido</li>
+      <li>Certificación Digital Hash integrada: MD5, SHA1, CRC32, SHA-256, SHA-384 y SHA-512, idénticos y reportes</li>
+      <li>Memorias USB, CD/DVD y discos externos se abren protegidos en solo lectura</li>
+      <li>Copia forense bit a bit (imagen .dd o clon), extracción forense de archivos, actas y bitácoras con hash</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">mx.hectorfe.ExploradorForense.desktop</launchable>
+  <icon type="stock">explorador-forense</icon>
+  <url type="homepage">https://hectorfe.com</url>
+  <url type="contact">https://hectorfe.com</url>
+  <url type="bugtracker">https://github.com/hfuentese/explorador-forense/issues</url>
+  <url type="vcs-browser">https://github.com/hfuentese/explorador-forense</url>
+  <url type="contribute">https://github.com/hfuentese/explorador-forense/blob/main/CONTRIBUTING.md</url>
+  <categories>
+    <category>System</category>
+    <category>FileManager</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>forense</keyword>
+    <keyword>hash</keyword>
+    <keyword>archivos</keyword>
+    <keyword>peritaje</keyword>
+  </keywords>
+  <provides>
+    <binary>explorador-forense</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.7" date="2026-11-28">
+      <description><p>Nuevo nombre: Explorador Forense. Al conectar una unidad pregunta: solo lectura, extracción forense o copia forense bit a bit; actas y bitácoras con hash.</p></description>
+    </release>
+    <release version="1.6" date="2026-11-28">
+      <description><p>Certificación Digital Hash integrada; protección de memorias USB, CD/DVD y discos externos con escudo de estado; créditos en Acerca de.</p></description>
+    </release>
+    <release version="1.5" date="2026-11-25">
+      <description><p>Todos los paneles se pueden mover, acoplar o dejar flotantes; diseños guardados.</p></description>
+    </release>
+    <release version="1.4" date="2026-11-25"/>
+    <release version="1.3" date="2026-11-25"/>
+    <release version="1.2" date="2026-11-25"/>
+    <release version="1.1" date="2026-11-24"/>
+    <release version="1.0" date="2026-11-23"/>
+  </releases>
+</component>

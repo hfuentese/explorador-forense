@@ -1,0 +1,53 @@
+name: Reporte de error
+description: Algo no funciona como debería
+labels: ["error"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar. **No incluya datos reales de casos ni de evidencia.**
+        Si el error puede escribir en un dispositivo de origen o dar hashes incorrectos, escriba primero a perito@hectorfe.com (vea SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Explorador Forense
+      description: Ayuda → Acerca de
+      placeholder: "1.7"
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema operativo
+      placeholder: "Ubuntu 24.04, escritorio GNOME"
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Conectar una memoria USB
+        2. Elegir «Copia forense»
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperaba que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: ocurrido
+    attributes:
+      label: Qué pasó
+      description: Incluya mensajes de error o capturas (sin datos sensibles).
+    validations:
+      required: true
+  - type: textarea
+    id: terminal
+    attributes:
+      label: Salida de la terminal (opcional)
+      description: Ejecute `explorador-forense` desde una terminal y copie lo que aparezca al ocurrir el error.
+      render: text

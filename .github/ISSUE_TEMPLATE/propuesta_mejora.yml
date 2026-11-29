@@ -1,0 +1,28 @@
+name: Propuesta de mejora
+description: Sugiera una función nueva o un cambio
+labels: ["mejora"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué necesidad o problema resuelve?
+      placeholder: "En los peritajes necesito…"
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: ¿Cómo le gustaría que funcionara?
+    validations:
+      required: true
+  - type: textarea
+    id: forense
+    attributes:
+      label: Consideraciones forenses
+      description: ¿Afecta la integridad de la evidencia, los hashes, las fechas, las actas o las bitácoras?
+  - type: checkboxes
+    id: ayuda
+    attributes:
+      label: Participación
+      options:
+        - label: Puedo ayudar a programarla o a probarla

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Explorador Forense
+GenericName=Administrador de archivos
+Comment=Administrador de archivos de doble panel con herramientas forenses
+Exec=explorador-forense %f
+Icon=explorador-forense
+Terminal=false
+Categories=System;FileManager;Utility;
+MimeType=inode/directory;
+Keywords=forense;hash;archivos;peritaje;
+StartupWMClass=explorador-forense

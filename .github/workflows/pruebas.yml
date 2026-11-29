@@ -1,0 +1,52 @@
+name: Pruebas y paquete
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt5 python3-pyflakes lintian appstream desktop-file-utils
+
+      - name: Revisar el código (pyflakes)
+        run: python3 -m pyflakes *.py tests/*.py
+
+      - name: Pruebas automáticas
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validar ficha AppStream y lanzador
+        run: |
+          appstreamcli validate --no-net paquete/*.metainfo.xml
+          desktop-file-validate paquete/*.desktop
+
+      - name: Construir el paquete .deb
+        run: |
+          ./construir_deb.sh
+          lintian --fail-on error explorador-forense_*_all.deb
+
+      - name: Guardar el paquete
+        uses: actions/upload-artifact@v4
+        with:
+          name: explorador-forense-deb
+          path: explorador-forense_*_all.deb
+
+      - name: Publicar en Releases (solo al crear una etiqueta vX.Y)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: explorador-forense_*_all.deb
+          generate_release_notes: true

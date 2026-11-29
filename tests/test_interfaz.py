@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Prueba básica de la interfaz sin pantalla (QT_QPA_PLATFORM=offscreen)."""
+import os
+import sys
+import tempfile
+import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+
+try:
+    from PyQt5.QtWidgets import QApplication
+    from PyQt5.QtCore import QEventLoop, QTimer
+    HAY_QT = True
+except ImportError:
+    HAY_QT = False
+
+
+def esperar(ms=400):
+    lazo = QEventLoop()
+    QTimer.singleShot(ms, lazo.quit)
+    lazo.exec_()
+
+
+@unittest.skipUnless(HAY_QT, "PyQt5 no está instalado")
+class PruebasInterfaz(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.TemporaryDirectory()
+        os.environ["HOME"] = cls.home.name
+        os.environ["XDG_CONFIG_HOME"] = os.path.join(cls.home.name, ".config")
+        cls.app = QApplication.instance() or QApplication([])
+        import ExploradorForense as E
+        cls.E = E
+        cls.w = E.MainWindow()
+        cls.w.prefs["usb_ask"] = False
+        cls.w.show()
+        esperar()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.w.quitting = True
+        cls.w.close()
+        cls.home.cleanup()
+
+    def test_ventana_y_paneles(self):
+        self.assertEqual(self.w.windowTitle(), self.E.APP_NAME)
+        self.assertTrue(self.w.left_dock.isVisible() and self.w.right_dock.isVisible())
+
+    def test_navegar(self):
+        self.w.left.tab().navigate(self.home.name)
+        esperar()
+        self.assertEqual(self.w.left.path, self.home.name)
+
+    def test_proteccion_bloquea_escritura(self):
+        self.w.protected_roots.add(self.home.name)
+        self.assertTrue(self.w.protected(os.path.join(self.home.name, "x")))
+        self.w.protected_roots.discard(self.home.name)
+        self.assertFalse(self.w.protected(os.path.join(self.home.name, "x")))
+
+    def test_disenos(self):
+        for clave, _ in self.E.MainWindow.LAYOUTS:
+            self.w.apply_layout(clave)
+            esperar(150)
+        self.w.apply_layout("tres_der")
+
+
+if __name__ == "__main__":
+    unittest.main()
