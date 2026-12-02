@@ -587,7 +587,7 @@
  "Acerca de {APP_NAME}": "关于 {APP_NAME}",
  "Versión {v}": "版本 {v}",
  "Desarrollado por:": "开发者：",
- "Explorador de archivos seguro para Ubuntu/Linux: doble panel, hash, copia verificada, unidades USB protegidas en solo lectura, copia y extracción forense con acta y bitácora, y Certificación Digital Hash.": "适用于 Ubuntu/Linux 的安全文件管理器：双面板、哈希、校验复制、U 盘只读保护、附记录和日志的取证复制与提取，以及 Certificación Digital Hash。",
+ "Explorador de archivos seguro para Linux y Windows: doble panel, hash, copia verificada, unidades USB protegidas en solo lectura, copia y extracción forense con acta y bitácora, y Certificación Digital Hash.": "适用于 Linux 和 Windows 的安全文件管理器：双面板、哈希、校验复制、U 盘只读保护、附记录和日志的取证复制与提取，以及 Certificación Digital Hash。",
  "Software libre bajo la licencia <b>GPL-3.0 o posterior</b>.": "以 <b>GPL-3.0 或更高版本</b> 许可证发布的自由软件。",
  "Código fuente:": "源代码：",
  "Manual:": "手册：",

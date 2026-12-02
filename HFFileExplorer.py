@@ -5401,17 +5401,21 @@ de Ubuntu.</p>
     def about(self):
         repo = APP_REPO.replace("https://", "")
         link = lambda url, text: f"<a href='{url}'>{html.escape(text)}</a>"
-        mb = QMessageBox(self)
-        mb.setWindowTitle(_("Acerca de {APP_NAME}").format(APP_NAME=APP_NAME))
-        mb.setIconPixmap(app_icon().pixmap(72, 72))
-        mb.setTextFormat(Qt.RichText)
-        mb.setTextInteractionFlags(Qt.TextBrowserInteraction)
-        mb.setStyleSheet("QLabel#qt_msgbox_label { min-width: 480px; }")
-        mb.setText(
+        dlg = QDialog(self)
+        dlg.setWindowTitle(_("Acerca de {APP_NAME}").format(APP_NAME=APP_NAME))
+        icon = QLabel()
+        icon.setPixmap(app_icon().pixmap(72, 72))
+        icon.setAlignment(Qt.AlignTop)
+        text = QLabel()
+        text.setTextFormat(Qt.RichText)
+        text.setWordWrap(True)
+        text.setOpenExternalLinks(True)
+        text.setMinimumWidth(480)
+        text.setText(
             f"<h3>{APP_NAME}</h3><p>" + _("Versión {v}").format(v=APP_VERSION) + "</p>"
             "<p><b>" + _("Desarrollado por:") + f"</b><br>{APP_AUTHOR}<br>{APP_AUTHOR_ROLE}<br>"
             f"{link(APP_WEB, APP_WEB.replace('https://', ''))} · {link('mailto:' + APP_EMAIL, APP_EMAIL)}</p>"
-            "<p>" + _("Explorador de archivos seguro para Ubuntu/Linux: doble panel, hash, copia verificada, "
+            "<p>" + _("Explorador de archivos seguro para Linux y Windows: doble panel, hash, copia verificada, "
                       "unidades USB protegidas en solo lectura, copia y extracción forense con acta y bitácora, "
                       "y Certificación Digital Hash.") + "</p>"
             "<p>" + _("Software libre bajo la licencia <b>GPL-3.0 o posterior</b>.") + "<br>"
@@ -5421,9 +5425,16 @@ de Ubuntu.</p>
             + _("Errores y sugerencias:") + f" {link(APP_REPO + '/issues', repo + '/issues')}</p>"
             "<p><small>" + _("La protección de panel es a nivel de la aplicación; para evidencia original "
                              "use además un bloqueador de escritura o monte la unidad como solo lectura.") + "</small></p>")
-        for lbl in mb.findChildren(QLabel):
-            lbl.setOpenExternalLinks(True)
-        mb.exec_()
+        row = QHBoxLayout()
+        row.addWidget(icon)
+        row.addWidget(text, 1)
+        lay = QVBoxLayout(dlg)
+        lay.setSizeConstraint(QVBoxLayout.SetFixedSize)
+        lay.addLayout(row)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok)
+        bb.accepted.connect(dlg.accept)
+        lay.addWidget(bb)
+        dlg.exec_()
 
     # ---------------- persistencia ----------------
     def _restore(self):
