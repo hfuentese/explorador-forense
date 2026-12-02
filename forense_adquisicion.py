@@ -14,6 +14,7 @@ Autor: M.C. Héctor Fuentes Estolano.
 import os
 
 from i18n import _
+import i18n
 import sys
 import csv
 import json
@@ -289,13 +290,15 @@ def write_acta(folder, d):
             txt.append(f"{k}: {v}")
             mono = " class='h'" if any(a in k for a in ("MD5", "SHA")) else ""
             body.append(_("<tr><td class='k'>{v}</td><td{mono}>{v2}</td></tr>").format(v=e(k), mono=mono, v2=e(v)))
-    doc = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Acta de adquisición forense</title>
+    titulo = e(_("Acta de adquisición forense"))
+    lang = i18n.current.split("_")[0]
+    doc = f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><title>{titulo}</title>
 <style>body{{font-family:Arial,sans-serif;font-size:12px;margin:24px}}h1{{font-size:18px}}
 table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #999;padding:4px 6px;vertical-align:top;text-align:left}}
 th.s{{background:#1f3b57;color:#fff}}td.k{{background:#eee;width:30%;font-weight:bold}}
 td.h{{font-family:monospace;word-break:break-all}}</style></head><body>
-<h1>Acta de adquisición forense</h1><table>{''.join(body)}</table>
-<p style="margin-top:28px">_______________________________<br>{e(d['caso'].get('perito', ''))}<br>Perito</p>
+<h1>{titulo}</h1><table>{''.join(body)}</table>
+<p style="margin-top:28px">_______________________________<br>{e(d['caso'].get('perito', ''))}<br>{e(_("Perito"))}</p>
 </body></html>"""
     hp = os.path.join(folder, "acta_adquisicion.html")
     tp = os.path.join(folder, "acta_adquisicion.txt")
@@ -547,7 +550,7 @@ class DeviceActionDialog(QDialog):
         self.setMinimumWidth(700)
         lay = QVBoxLayout(self)
         name = d.get("label") or d.get("model") or os.path.basename(d["path"])
-        title = QLabel(f"{d.get('kind', 'Unidad externa')}: {name}")
+        title = QLabel(f"{d.get('kind', _('Unidad externa'))}: {name}")
         tf = title.font()
         tf.setPointSizeF(tf.pointSizeF() * 1.3)
         tf.setBold(True)

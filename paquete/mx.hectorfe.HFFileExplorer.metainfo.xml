@@ -59,6 +59,9 @@
   </replaces>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8.1" date="2026-12-01">
+      <description><p>Acerca de con la nueva dirección del proyecto y traducido; menú Ayuda con manual, actualizaciones y reporte de errores; reportes y actas en el idioma elegido.</p></description>
+    </release>
     <release version="1.8" date="2026-12-01">
       <description><p>Nuevo nombre e icono: HF File Explorer. Interfaz en 10 idiomas con selector de idioma; botones y casillas con mejor contraste; publicación automática en GitHub Releases.</p></description>
     </release>

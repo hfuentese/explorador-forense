@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [1.8.1] — 2026-12-01
+
+### Corregido
+- **Acerca de** mostraba la dirección anterior del repositorio. Ahora apunta a **github.com/hfuentese/hf-file-explorer**, con enlaces al código, al manual (wiki), a las descargas y a los reportes de errores. Además está traducido a los 10 idiomas y muestra el icono nuevo.
+- El reporte HTML de hash y el acta de adquisición se generan en el idioma elegido (título, encabezados y firma).
+
+### Agregado
+- Menú **Ayuda**: *Manual en línea (wiki)*, *Buscar actualizaciones*, *Reportar un error o sugerir una mejora* y *Página del proyecto en GitHub*.
+
 ## [1.8] — 2026-12-01
 
 ### Cambiado

@@ -18,10 +18,10 @@ Se desarrolló para Ubuntu 24.04. Debería funcionar en otras distribuciones con
 
 ## Opción A — Paquete `.deb` (recomendada)
 
-Descargue `hf-file-explorer_1.8_all.deb` desde la [última versión en Releases](https://github.com/hfuentese/hf-file-explorer/releases/latest) y, en la carpeta donde quedó el archivo, ejecute:
+Descargue `hf-file-explorer_1.8.1_all.deb` desde la [última versión en Releases](https://github.com/hfuentese/hf-file-explorer/releases/latest) y, en la carpeta donde quedó el archivo, ejecute:
 
 ```bash
-sudo apt install ./hf-file-explorer_1.8_all.deb
+sudo apt install ./hf-file-explorer_1.8.1_all.deb
 ```
 
 `apt` instala las dependencias obligatorias y las recomendadas. El programa aparece en el menú de aplicaciones como **HF File Explorer** y también se abre con el comando:
@@ -81,7 +81,7 @@ El script toma la versión de `APP_VERSION` en `HFFileExplorer.py`. Genera `hf-f
 Para validar el paquete:
 
 ```bash
-lintian hf-file-explorer_1.8_all.deb
+lintian hf-file-explorer_1.8.1_all.deb
 appstreamcli validate --no-net paquete/mx.hectorfe.HFFileExplorer.metainfo.xml
 ```
 

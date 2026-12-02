@@ -52,7 +52,8 @@ APP_AUTHOR = "M.C. Héctor Fuentes Estolano"
 APP_AUTHOR_ROLE = _("Perito en Informática Forense")
 APP_WEB = "https://hectorfe.com"
 APP_EMAIL = "perito@hectorfe.com"
-APP_VERSION = "1.8"
+APP_REPO = "https://github.com/hfuentese/hf-file-explorer"
+APP_VERSION = "1.8.1"
 PERITO_DEFAULT = "M.C. Héctor Fuentes Estolano"
 CHUNK = 1024 * 1024
 ALGOS = ["md5", "sha1", "sha256"]
@@ -1845,14 +1846,15 @@ class HashDialog(QDialog):
         for r in self.rows:
             tds = "".join(f"<td class='{'h' if c >= 9 else ''}'>{html.escape(str(r[c]))}</td>" for c in cols)
             trs.append(f"<tr>{tds}</tr>")
-        doc = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<title>Reporte de hash y listado de archivos</title>
+        titulo = html.escape(_("Reporte de hash y listado de archivos"))
+        doc = f"""<!DOCTYPE html><html lang="{i18n.current.split('_')[0]}"><head><meta charset="utf-8">
+<title>{titulo}</title>
 <style>body{{font-family:Arial,sans-serif;font-size:11px;margin:20px}}h1{{font-size:16px}}
 table{{border-collapse:collapse;margin-bottom:16px}}th,td{{border:1px solid #999;padding:3px 5px;vertical-align:top}}
 th{{background:#e8e8e8;text-align:left}}td.h{{font-family:monospace;word-break:break-all}}</style></head><body>
-<h1>Reporte de hash y listado de archivos</h1><table>{head}</table>
+<h1>{titulo}</h1><table>{head}</table>
 <table><tr>{ths}</tr>{''.join(trs)}</table>
-<p>Total de elementos: {len(self.rows)}</p></body></html>"""
+<p>{html.escape(_("Total de elementos: {n}").format(n=len(self.rows)))}</p></body></html>"""
         with open(fn, "w", encoding="utf-8") as f:
             f.write(doc)
         self._saved(fn)
@@ -4095,6 +4097,13 @@ class MainWindow(QMainWindow):
 
         m = mb.addMenu(_("A&yuda"))
         self._act(m, _("Atajos de teclado"), self.show_shortcuts, "F1")
+        self._act(m, _("Manual en línea (wiki)"), lambda: QDesktopServices.openUrl(QUrl(APP_REPO + "/wiki")))
+        m.addSeparator()
+        self._act(m, _("Buscar actualizaciones"), lambda: QDesktopServices.openUrl(QUrl(APP_REPO + "/releases/latest")))
+        self._act(m, _("Reportar un error o sugerir una mejora"),
+                  lambda: QDesktopServices.openUrl(QUrl(APP_REPO + "/issues/new/choose")))
+        self._act(m, _("Página del proyecto en GitHub"), lambda: QDesktopServices.openUrl(QUrl(APP_REPO)))
+        m.addSeparator()
         self._act(m, _("Acerca de"), self.about)
 
         for k, short in (("new_tab", _("Pestaña")), ("new_folder", _("Carpeta")), ("copy", _("Copiar")), ("move", _("Mover")),
@@ -5349,18 +5358,31 @@ de Ubuntu.</p>
         QMessageBox.information(self, _("Atajos de teclado"), txt)
 
     def about(self):
-        QMessageBox.about(self, _("Acerca de {APP_NAME}").format(APP_NAME=APP_NAME),
-                          f"<h3>{APP_NAME}</h3><p>Versión {APP_VERSION}</p>"
-                          f"<p><b>Desarrollado por:</b><br>{APP_AUTHOR}<br>{APP_AUTHOR_ROLE}<br>"
-                          f"<a href='{APP_WEB}'>{APP_WEB.replace('https://', '')}</a> · "
-                          f"<a href='mailto:{APP_EMAIL}'>{APP_EMAIL}</a></p>"
-                          "<p>Administrador de archivos de doble panel para Ubuntu/Linux con herramientas "
-                          "para informática forense: copia y extracción forense con acta y bitácora, Certificación Digital Hash, "
-                          "copia verificada, listados con fechas MAC, editor de permisos y unidades protegidas.</p>"
-                          "<p>Software libre bajo la licencia <b>GPL-3.0 o posterior</b>. Código fuente, reportes y mejoras en "
-                          "<a href='https://github.com/hfuentese/hf-file-explorer'>github.com/hfuentese/hf-file-explorer</a>.</p>"
-                          "<p><small>La protección de panel es a nivel de la aplicación; para evidencia original "
-                          "use además un bloqueador de escritura o monte la unidad como solo lectura.</small></p>")
+        repo = APP_REPO.replace("https://", "")
+        link = lambda url, text: f"<a href='{url}'>{html.escape(text)}</a>"
+        mb = QMessageBox(self)
+        mb.setWindowTitle(_("Acerca de {APP_NAME}").format(APP_NAME=APP_NAME))
+        mb.setIconPixmap(app_icon().pixmap(72, 72))
+        mb.setTextFormat(Qt.RichText)
+        mb.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        mb.setStyleSheet("QLabel#qt_msgbox_label { min-width: 480px; }")
+        mb.setText(
+            f"<h3>{APP_NAME}</h3><p>" + _("Versión {v}").format(v=APP_VERSION) + "</p>"
+            "<p><b>" + _("Desarrollado por:") + f"</b><br>{APP_AUTHOR}<br>{APP_AUTHOR_ROLE}<br>"
+            f"{link(APP_WEB, APP_WEB.replace('https://', ''))} · {link('mailto:' + APP_EMAIL, APP_EMAIL)}</p>"
+            "<p>" + _("Explorador de archivos seguro para Ubuntu/Linux: doble panel, hash, copia verificada, "
+                      "unidades USB protegidas en solo lectura, copia y extracción forense con acta y bitácora, "
+                      "y Certificación Digital Hash.") + "</p>"
+            "<p>" + _("Software libre bajo la licencia <b>GPL-3.0 o posterior</b>.") + "<br>"
+            + _("Código fuente:") + f" {link(APP_REPO, repo)}<br>"
+            + _("Manual:") + f" {link(APP_REPO + '/wiki', repo + '/wiki')}<br>"
+            + _("Descargas y actualizaciones:") + f" {link(APP_REPO + '/releases/latest', repo + '/releases')}<br>"
+            + _("Errores y sugerencias:") + f" {link(APP_REPO + '/issues', repo + '/issues')}</p>"
+            "<p><small>" + _("La protección de panel es a nivel de la aplicación; para evidencia original "
+                             "use además un bloqueador de escritura o monte la unidad como solo lectura.") + "</small></p>")
+        for lbl in mb.findChildren(QLabel):
+            lbl.setOpenExternalLinks(True)
+        mb.exec_()
 
     # ---------------- persistencia ----------------
     def _restore(self):

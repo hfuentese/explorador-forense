@@ -1,6 +1,6 @@
 # Estado actual
 
-**Versión publicada:** 1.8 (1 de diciembre de 2026) · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
+**Versión publicada:** 1.8.1 (1 de diciembre de 2026) · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
 
 ## Funciones terminadas
 
@@ -18,7 +18,7 @@
 | Copia forense bit a bit (imagen .dd, dividida, clon, CD/DVD) | ✅ Estable | 1.7 — verificada bit a bit en pruebas |
 | Extracción forense con manifiesto CSV y hashes verificables | ✅ Estable | 1.7 |
 | Actas HTML/TXT y bitácoras selladas con SHA-256 | ✅ Estable | 1.7 |
-| Interfaz en 10 idiomas con selector | ✅ Nuevo | 1.8 — traducción completa de los 906 textos |
+| Interfaz en 10 idiomas con selector | ✅ Nuevo | 1.8 — traducción completa de los 922 textos |
 | Nuevo nombre (HF File Explorer) e icono | ✅ Nuevo | 1.8 |
 | Botones y casillas con contraste en temas claro y oscuro | ✅ Nuevo | 1.8 |
 | Publicación automática del .deb en Releases | ✅ Nuevo | 1.8 |
