@@ -68,6 +68,19 @@ jobs:
       - name: Revisar el código (pyflakes)
         run: python -m pyflakes HFFileExplorer.py plataforma.py i18n.py certificacion_core.py certificacion_hash.py forense_adquisicion.py tests
 
+      - name: Diagnóstico de arranque en Windows
+        env:
+          QT_QPA_PLATFORM: offscreen
+          HF_LANG: es_MX
+          PYTHONUNBUFFERED: "1"
+        shell: bash
+        run: |
+          set +e
+          python -X faulthandler windows/diagnostico.py 2>&1
+          code=$?
+          echo "Código de salida: $code"
+          exit $code
+
       - name: Pruebas automáticas en Windows
         env:
           QT_QPA_PLATFORM: offscreen
