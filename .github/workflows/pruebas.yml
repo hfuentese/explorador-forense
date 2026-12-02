@@ -72,7 +72,17 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           HF_LANG: es_MX
-        run: python -m unittest discover -s tests -v
+          PYTHONFAULTHANDLER: "1"
+          PYTHONUNBUFFERED: "1"
+        shell: bash
+        run: |
+          for t in test_plataforma test_nucleo test_idiomas test_interfaz; do
+            echo "::group::$t"
+            (cd tests && python -X faulthandler -m unittest -v "$t" 2>&1)
+            code=$?
+            echo "::endgroup::"
+            if [ $code -ne 0 ]; then echo "FALLÓ $t (código $code)"; exit $code; fi
+          done
 
       - name: Crear el ejecutable (PyInstaller)
         shell: bash

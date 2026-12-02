@@ -32,7 +32,8 @@ class PruebasIdiomas(unittest.TestCase):
         for archivo in sorted(os.listdir(carpeta)):
             if not archivo.endswith(".json"):
                 continue
-            datos = json.load(open(os.path.join(carpeta, archivo), encoding="utf-8"))
+            with open(os.path.join(carpeta, archivo), encoding="utf-8") as fh:
+                datos = json.load(fh)
             for original, traduccion in datos.items():
                 if original.startswith("@"):
                     continue
