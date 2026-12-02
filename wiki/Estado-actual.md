@@ -1,6 +1,6 @@
 # Estado actual
 
-**Versión publicada:** 1.8.1 (1 de diciembre de 2026) · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
+**Versión publicada:** 1.9 (2 de diciembre de 2026) · **Plataformas:** Ubuntu/Linux y Windows 10/11 · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
 
 ## Funciones terminadas
 
@@ -21,7 +21,8 @@
 | Interfaz en 10 idiomas con selector | ✅ Nuevo | 1.8 — traducción completa de los 922 textos |
 | Nuevo nombre (HF File Explorer) e icono | ✅ Nuevo | 1.8 |
 | Botones y casillas con contraste en temas claro y oscuro | ✅ Nuevo | 1.8 |
-| Publicación automática del .deb en Releases | ✅ Nuevo | 1.8 |
+| Publicación automática del .deb en Releases | ✅ Estable | 1.8 |
+| Versión para Windows 10/11 con instalador | ✅ Nuevo | 1.9 — sin permisos, protección USB ni copia forense todavía ([detalles](Windows)) |
 | Paquete .deb, AppStream, página man | ✅ Estable | Lintian sin advertencias |
 | Pruebas automáticas y GitHub Actions | ✅ Estable | 10 pruebas, revisión de traducciones y .deb en cada cambio |
 

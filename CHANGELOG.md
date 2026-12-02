@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
-## [1.9] — en preparación
+## [1.9] — 2026-12-02
 
 ### Agregado
 - **Versión para Windows 10/11** con instalador `.exe` (se instala por usuario, sin permisos de administrador). Funcionan los paneles, favoritos, visor, propiedades, metadatos, hash, copia verificada, listados, Certificación Digital Hash, renombrado, búsqueda, bitácora general, temas e idiomas. El menú **Unidades** muestra las unidades de Windows. Vea [HF File Explorer en Windows](docs/13-windows.md).

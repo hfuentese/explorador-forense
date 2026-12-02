@@ -2,7 +2,18 @@
 
 Ideas para las próximas versiones. **No tienen fecha comprometida**: el orden puede cambiar según las necesidades de los usuarios. Para proponer o votar una idea, abra una [Discussion](https://github.com/hfuentese/hf-file-explorer/discussions) o una [propuesta de mejora](https://github.com/hfuentese/hf-file-explorer/issues/new/choose).
 
-## Próxima versión (1.9) — propuestas
+## Windows
+
+- [x] ~~Etapa 1: el programa funciona en Windows con instalador~~ — hecho en la 1.9.
+- [ ] Etapa 2: detectar memorias USB al conectarlas y protegerlas en solo lectura; editor de permisos NTFS.
+- [ ] Etapa 3: copia forense bit a bit y extracción forense en Windows.
+- [ ] Firma digital del instalador.
+
+## macOS
+
+- [ ] Versión para Mac con instalador `.dmg`.
+
+## Próxima versión — propuestas
 
 - [ ] Exportar el **acta de adquisición en PDF** además de HTML y TXT.
 - [ ] **Firma GPG opcional** de actas y bitácoras, además del sello SHA-256.
