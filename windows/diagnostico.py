@@ -48,6 +48,10 @@ for i in range(30):
     paso(f"eventos {i}")
     app.processEvents()
     time.sleep(0.05)
+paso("acerca de (temprano)")
+QTimer.singleShot(400, lambda: [x.close() for x in app.topLevelWidgets() if x is not w and x.isVisible()])
+w.about()
+paso("acerca de cerrado")
 paso("navegando a " + home)
 w.left.tab().navigate(home)
 lazo = QEventLoop()
@@ -91,7 +95,7 @@ for nombre, crear in dialogos:
         app.processEvents()
         time.sleep(0.03)
     dlg.close()
-for nombre, fn in (("atajos", w.show_shortcuts), ("acerca de", w.about), ("permisos (desactivado)", w.edit_permissions),
+for nombre, fn in (("acerca de", w.about), ("atajos", w.show_shortcuts), ("permisos (desactivado)", w.edit_permissions),
                    ("copia forense (desactivada)", w.open_imaging)):
     paso(nombre)
     QTimer.singleShot(400, lambda: [x.close() for x in app.topLevelWidgets() if x is not w and x.isVisible()])
