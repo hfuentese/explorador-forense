@@ -1,6 +1,6 @@
 # 7. Unidades externas y protección en solo lectura
 
-![Unidad USB abierta en modo protegido](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/usb_protegida.png)
+![Unidad USB abierta en modo protegido](https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/docs/img/usb_protegida.png)
 
 ## Qué unidades se detectan
 

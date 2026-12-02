@@ -52,7 +52,7 @@ Replaces: explorador-forense, explorador-dual
 Recommends: udisks2, xorriso, qttranslations5-l10n, libimage-exiftool-perl, pkexec | policykit-1
 Suggests: fonts-noto-cjk
 Maintainer: M.C. Hector Fuentes Estolano <perito@hectorfe.com>
-Homepage: https://github.com/hfuentese/explorador-forense
+Homepage: https://github.com/hfuentese/hf-file-explorer
 Description: secure file explorer with hashes and USB drive protection
  HF File Explorer (formerly Explorador Forense) is a dual-pane file explorer
  that opens USB drives, CD/DVD and external disks read-only by default,

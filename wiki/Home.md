@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/hfuentese/explorador-forense/main/iconos/hf-file-explorer-128.png" width="96"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/iconos/hf-file-explorer-128.png" width="96"></p>
 
 # HF File Explorer — Wiki
 
@@ -7,7 +7,7 @@
 > *English:* free dual-pane file explorer for Ubuntu with hashes, USB write protection and forensic copies. The interface is available in English — see [Idiomas](Idiomas).
 Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Forense · [hectorfe.com](https://hectorfe.com)
 
-![Ventana principal](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/principal.png)
+![Ventana principal](https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/docs/img/principal.png)
 
 ## Empiece aquí
 

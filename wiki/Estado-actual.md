@@ -34,4 +34,4 @@
 - La documentación y la wiki están solo en **español**.
 - El montaje automático de GNOME puede montar la unidad antes que el programa; para evidencia original desactívelo (vea [Unidades externas](Unidades-externas-y-protección)).
 
-¿Encontró un error? Repórtelo en [Issues](https://github.com/hfuentese/explorador-forense/issues/new/choose).
+¿Encontró un error? Repórtelo en [Issues](https://github.com/hfuentese/hf-file-explorer/issues/new/choose).

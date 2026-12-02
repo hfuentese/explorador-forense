@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Ideas para las próximas versiones. **No tienen fecha comprometida**: el orden puede cambiar según las necesidades de los usuarios. Para proponer o votar una idea, abra una [Discussion](https://github.com/hfuentese/explorador-forense/discussions) o una [propuesta de mejora](https://github.com/hfuentese/explorador-forense/issues/new/choose).
+Ideas para las próximas versiones. **No tienen fecha comprometida**: el orden puede cambiar según las necesidades de los usuarios. Para proponer o votar una idea, abra una [Discussion](https://github.com/hfuentese/hf-file-explorer/discussions) o una [propuesta de mejora](https://github.com/hfuentese/hf-file-explorer/issues/new/choose).
 
 ## Próxima versión (1.9) — propuestas
 

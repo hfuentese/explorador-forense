@@ -28,4 +28,4 @@ En **Ver → 🌐 Idioma / Language** o en **Preferencias → Idioma**. El progr
 Sí, bajo su responsabilidad: valide los resultados con los procedimientos de su laboratorio. El programa no sustituye a un bloqueador de escritura físico.
 
 **¿Cómo reporto un error?**
-En [Issues](https://github.com/hfuentese/explorador-forense/issues/new/choose). Los problemas de seguridad o de integridad de la evidencia se reportan en privado (vea SECURITY.md en el repositorio).
+En [Issues](https://github.com/hfuentese/hf-file-explorer/issues/new/choose). Los problemas de seguridad o de integridad de la evidencia se reportan en privado (vea SECURITY.md en el repositorio).

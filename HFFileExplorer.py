@@ -5358,7 +5358,7 @@ de Ubuntu.</p>
                           "para informática forense: copia y extracción forense con acta y bitácora, Certificación Digital Hash, "
                           "copia verificada, listados con fechas MAC, editor de permisos y unidades protegidas.</p>"
                           "<p>Software libre bajo la licencia <b>GPL-3.0 o posterior</b>. Código fuente, reportes y mejoras en "
-                          "<a href='https://github.com/hfuentese/explorador-forense'>github.com/hfuentese/explorador-forense</a>.</p>"
+                          "<a href='https://github.com/hfuentese/hf-file-explorer'>github.com/hfuentese/hf-file-explorer</a>.</p>"
                           "<p><small>La protección de panel es a nivel de la aplicación; para evidencia original "
                           "use además un bloqueador de escritura o monte la unidad como solo lectura.</small></p>")
 

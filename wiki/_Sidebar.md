@@ -22,5 +22,5 @@
 12. [Idiomas](Idiomas)
 
 **Enlaces**
-- [Descargar (.deb)](https://github.com/hfuentese/explorador-forense/releases/latest)
-- [Reportar un error](https://github.com/hfuentese/explorador-forense/issues/new/choose)
+- [Descargar (.deb)](https://github.com/hfuentese/hf-file-explorer/releases/latest)
+- [Reportar un error](https://github.com/hfuentese/hf-file-explorer/issues/new/choose)

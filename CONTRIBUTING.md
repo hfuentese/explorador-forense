@@ -18,7 +18,7 @@
 ```bash
 sudo apt install python3-pyqt5 qttranslations5-l10n libimage-exiftool-perl udisks2 \
                  python3-pyflakes lintian appstream
-git clone https://github.com/hfuentese/explorador-forense.git
+git clone https://github.com/hfuentese/hf-file-explorer.git
 cd hf-file-explorer
 python3 HFFileExplorer.py
 ```

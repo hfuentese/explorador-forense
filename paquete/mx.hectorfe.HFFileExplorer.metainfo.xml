@@ -34,9 +34,9 @@
   <icon type="stock">hf-file-explorer</icon>
   <url type="homepage">https://hectorfe.com</url>
   <url type="contact">https://hectorfe.com</url>
-  <url type="bugtracker">https://github.com/hfuentese/explorador-forense/issues</url>
-  <url type="vcs-browser">https://github.com/hfuentese/explorador-forense</url>
-  <url type="contribute">https://github.com/hfuentese/explorador-forense/blob/main/CONTRIBUTING.md</url>
+  <url type="bugtracker">https://github.com/hfuentese/hf-file-explorer/issues</url>
+  <url type="vcs-browser">https://github.com/hfuentese/hf-file-explorer</url>
+  <url type="contribute">https://github.com/hfuentese/hf-file-explorer/blob/main/CONTRIBUTING.md</url>
   <categories>
     <category>System</category>
     <category>FileManager</category>

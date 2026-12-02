@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hfuentese/explorador-forense/releases/latest"><img src="https://img.shields.io/github/v/release/hfuentese/explorador-forense?label=descargar&color=4f46e5" alt="Descargar"></a>
-  <a href="https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml"><img src="https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
+  <a href="https://github.com/hfuentese/hf-file-explorer/releases/latest"><img src="https://img.shields.io/github/v/release/hfuentese/hf-file-explorer?label=descargar&color=4f46e5" alt="Descargar"></a>
+  <a href="https://github.com/hfuentese/hf-file-explorer/actions/workflows/pruebas.yml"><img src="https://github.com/hfuentese/hf-file-explorer/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL%20v3-blue.svg" alt="Licencia GPL v3"></a>
 </p>
 
@@ -56,7 +56,7 @@ El programa usa el idioma del sistema. Para cambiarlo: **Ver → 🌐 Idioma / L
 sudo apt install ./hf-file-explorer_1.8_all.deb
 ```
 
-Descargue el `.deb` de la [**última versión**](https://github.com/hfuentese/explorador-forense/releases/latest). Si tenía instalado *Explorador Forense* o *Explorador Dual Forense*, este paquete lo reemplaza y conserva su configuración y favoritos; los comandos anteriores siguen funcionando.
+Descargue el `.deb` de la [**última versión**](https://github.com/hfuentese/hf-file-explorer/releases/latest). Si tenía instalado *Explorador Forense* o *Explorador Dual Forense*, este paquete lo reemplaza y conserva su configuración y favoritos; los comandos anteriores siguen funcionando.
 
 Para construir el paquete desde el código:
 
@@ -83,7 +83,7 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 | 11 | Copia forense, extracción forense, actas y bitácoras | [docs/11-adquisicion-forense-y-bitacoras.md](docs/11-adquisicion-forense-y-bitacoras.md) |
 | 12 | Idiomas y traducciones | [docs/12-idiomas.md](docs/12-idiomas.md) |
 | — | Historial de cambios (1.0 → 1.8) | [CHANGELOG.md](CHANGELOG.md) |
-| — | Wiki: estado actual, hoja de ruta y preguntas frecuentes | [Wiki](https://github.com/hfuentese/explorador-forense/wiki) |
+| — | Wiki: estado actual, hoja de ruta y preguntas frecuentes | [Wiki](https://github.com/hfuentese/hf-file-explorer/wiki) |
 
 ## Capturas
 
@@ -122,8 +122,8 @@ tests/                     Pruebas automáticas (python3 -m unittest discover -s
 
 ¡Las mejoras son bienvenidas! Puede reportar errores, proponer funciones o enviar cambios:
 
-- **Errores y propuestas**: abra un [Issue](https://github.com/hfuentese/explorador-forense/issues/new/choose).
-- **Ideas y preguntas**: use [Discussions](https://github.com/hfuentese/explorador-forense/discussions).
+- **Errores y propuestas**: abra un [Issue](https://github.com/hfuentese/hf-file-explorer/issues/new/choose).
+- **Ideas y preguntas**: use [Discussions](https://github.com/hfuentese/hf-file-explorer/discussions).
 - **Traducciones**: corrija o agregue un idioma editando `idiomas/*.json` (vea [Idiomas y traducciones](docs/12-idiomas.md)).
 - **Código o documentación**: haga un *fork*, cree una rama y envíe un *Pull Request*. Lea antes [CONTRIBUTING.md](CONTRIBUTING.md), sobre todo las **reglas forenses** (nunca escribir en el origen, respetar la protección, no alterar fechas).
 - **Problemas de seguridad o de integridad de la evidencia**: repórtelos en privado (vea [SECURITY.md](SECURITY.md)).

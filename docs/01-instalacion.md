@@ -18,7 +18,7 @@ Se desarrolló para Ubuntu 24.04. Debería funcionar en otras distribuciones con
 
 ## Opción A — Paquete `.deb` (recomendada)
 
-Descargue `hf-file-explorer_1.8_all.deb` desde la [última versión en Releases](https://github.com/hfuentese/explorador-forense/releases/latest) y, en la carpeta donde quedó el archivo, ejecute:
+Descargue `hf-file-explorer_1.8_all.deb` desde la [última versión en Releases](https://github.com/hfuentese/hf-file-explorer/releases/latest) y, en la carpeta donde quedó el archivo, ejecute:
 
 ```bash
 sudo apt install ./hf-file-explorer_1.8_all.deb

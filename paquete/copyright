@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: hf-file-explorer
 Upstream-Contact: M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
-Source: https://github.com/hfuentese/explorador-forense
+Source: https://github.com/hfuentese/hf-file-explorer
 
 Files: *
 Copyright: 2026 M.C. Héctor Fuentes Estolano

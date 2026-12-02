@@ -1,6 +1,6 @@
 # 2. Interfaz, paneles móviles y diseños de columnas
 
-![Ventana principal](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/principal.png)
+![Ventana principal](https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/docs/img/principal.png)
 
 ## Elementos de la ventana
 
@@ -69,7 +69,7 @@ La posición de todos los paneles se guarda al cerrar el programa.
 | 2 columnas: un panel + herramientas | Solo el Panel 1 y las herramientas |
 | Paneles arriba/abajo + herramientas a la derecha | Panel 1 arriba y Panel 2 abajo |
 
-![Diseño de 2 columnas](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/dos_columnas.png)
+![Diseño de 2 columnas](https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/docs/img/dos_columnas.png)
 
 Otras opciones del mismo menú:
 
@@ -91,4 +91,4 @@ En todos los temas los botones tienen borde y cambian de color al pasar el mouse
 
 *Ver → 🌐 Idioma / Language*: elija entre 10 idiomas o **Automático** (el de Ubuntu). Vea [Idiomas y traducciones](Idiomas).
 
-![Tema claro](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/principal_claro.png)
+![Tema claro](https://raw.githubusercontent.com/hfuentese/hf-file-explorer/main/docs/img/principal_claro.png)
