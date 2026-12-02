@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
 
+## [1.9] — en preparación
+
+### Agregado
+- **Versión para Windows 10/11** con instalador `.exe` (se instala por usuario, sin permisos de administrador). Funcionan los paneles, favoritos, visor, propiedades, metadatos, hash, copia verificada, listados, Certificación Digital Hash, renombrado, búsqueda, bitácora general, temas e idiomas. El menú **Unidades** muestra las unidades de Windows. Vea [HF File Explorer en Windows](docs/13-windows.md).
+- `plataforma.py` reúne lo que cambia entre Linux y Windows.
+- GitHub Actions construye y prueba la versión de Windows y publica su instalador junto al `.deb`.
+
+### Corregido
+- Un error inesperado ya no cierra el programa: se anota en `~/.cache/hf-file-explorer/errores.log`.
+- Acerca de usa una ventana propia (más estable) y menciona Linux y Windows.
+
 ## [1.8.1] — 2026-12-01
 
 ### Corregido

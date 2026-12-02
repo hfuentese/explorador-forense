@@ -107,6 +107,10 @@ obtenido = E.hash_file(archivos[0], ["sha256"])["sha256"]
 paso(f"sha256 esperado {esperado[:16]}… obtenido {obtenido[:16]}…")
 if esperado != obtenido:
     ERRORES.append("hash distinto")
+paso("bitácora general")
+w.set_general_log(True)
+w.audit("prueba de bitácora en Windows", datos)
+w.set_general_log(False)
 paso("papelera")
 w.left.tab().refresh()
 paso("cerrando")

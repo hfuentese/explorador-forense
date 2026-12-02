@@ -45,6 +45,7 @@ Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Foren
 10. [Atajos de teclado](Atajos-de-teclado)
 11. [Copia forense, extracción forense, actas y bitácoras](Copia-y-extracción-forense)
 12. [Idiomas y traducciones](Idiomas)
+13. [HF File Explorer en Windows](Windows)
 
 [Historial de cambios (1.0 → 1.8)](Historial-de-cambios)
 

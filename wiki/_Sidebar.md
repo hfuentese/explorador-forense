@@ -20,6 +20,7 @@
 10. [Atajos de teclado](Atajos-de-teclado)
 11. [Copia y extracción forense](Copia-y-extracción-forense)
 12. [Idiomas](Idiomas)
+13. [Windows](Windows)
 
 **Enlaces**
 - [Descargar (.deb)](https://github.com/hfuentese/hf-file-explorer/releases/latest)

@@ -5,7 +5,7 @@
 <h1 align="center">HF File Explorer</h1>
 
 <p align="center">
-  <b>El explorador de archivos seguro para Ubuntu.</b><br>
+  <b>El explorador de archivos seguro para Ubuntu y Windows.</b><br>
   Doble panel · hash de un clic · tus memorias USB protegidas · 10 idiomas
 </p>
 
@@ -52,11 +52,15 @@ El programa usa el idioma del sistema. Para cambiarlo: **Ver → 🌐 Idioma / L
 
 ## Instalación rápida
 
+**Ubuntu / Linux**
+
 ```bash
-sudo apt install ./hf-file-explorer_1.8.1_all.deb
+sudo apt install ./hf-file-explorer_1.9_all.deb
 ```
 
-Descargue el `.deb` de la [**última versión**](https://github.com/hfuentese/hf-file-explorer/releases/latest). Si tenía instalado *Explorador Forense* o *Explorador Dual Forense*, este paquete lo reemplaza y conserva su configuración y favoritos; los comandos anteriores siguen funcionando.
+**Windows 10 / 11** — descargue `hf-file-explorer_1.9_windows_setup.exe` y ábralo. Se instala solo para su usuario (no pide permisos de administrador). Vea [qué funciona en Windows](docs/13-windows.md).
+
+Descargue el `.deb` o el instalador de Windows de la [**última versión**](https://github.com/hfuentese/hf-file-explorer/releases/latest). Si tenía instalado *Explorador Forense* o *Explorador Dual Forense*, este paquete lo reemplaza y conserva su configuración y favoritos; los comandos anteriores siguen funcionando.
 
 Para construir el paquete desde el código:
 
@@ -82,6 +86,7 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 | 10 | Atajos de teclado | [docs/10-atajos-de-teclado.md](docs/10-atajos-de-teclado.md) |
 | 11 | Copia forense, extracción forense, actas y bitácoras | [docs/11-adquisicion-forense-y-bitacoras.md](docs/11-adquisicion-forense-y-bitacoras.md) |
 | 12 | Idiomas y traducciones | [docs/12-idiomas.md](docs/12-idiomas.md) |
+| 13 | HF File Explorer en Windows | [docs/13-windows.md](docs/13-windows.md) |
 | — | Historial de cambios (1.0 → 1.8) | [CHANGELOG.md](CHANGELOG.md) |
 | — | Wiki: estado actual, hoja de ruta y preguntas frecuentes | [Wiki](https://github.com/hfuentese/hf-file-explorer/wiki) |
 
@@ -104,6 +109,8 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 ```
 HFFileExplorer.py          Programa principal (PyQt5)
 i18n.py                    Sistema de idiomas
+plataforma.py              Lo que cambia entre Linux y Windows
+windows/                   Instalador de Windows (Inno Setup), icono .ico y diagnóstico
 idiomas/                   Traducciones (un .json por idioma) y revisar_traducciones.py
 forense_adquisicion.py     Copia forense, extracción forense, actas y bitácoras
 adquisicion_helper.py      Auxiliar que lee el dispositivo bit a bit (se ejecuta con pkexec cuando hace falta)
