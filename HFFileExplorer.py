@@ -138,16 +138,17 @@ def button_qss(dark):
                 if not os.path.exists(fn):
                     with open(fn, "w") as f:
                         f.write(svg)
+            u = d.replace("\\", "/")          # Qt necesita / también en Windows
             ind = f"""
 QCheckBox::indicator, QGroupBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {{
     width: 14px; height: 14px; border: 1px solid #9aa0b4; border-radius: 3px; background: #1a1b1f; }}
 QCheckBox::indicator:hover, QGroupBox::indicator:hover {{ border-color: {accent}; }}
 QCheckBox::indicator:checked, QGroupBox::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked,
-QTableView::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({d}/check.svg); }}
+QTableView::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({u}/check.svg); }}
 QCheckBox::indicator:disabled {{ border-color: #4a4d58; background: #2a2b31; }}
 QRadioButton::indicator {{ width: 14px; height: 14px; border: 1px solid #9aa0b4; border-radius: 8px; background: #1a1b1f; }}
-QRadioButton::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({d}/radio.svg); }}
-QMenu::indicator:checked {{ image: url({d}/check.svg); }}
+QRadioButton::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({u}/radio.svg); }}
+QMenu::indicator:checked {{ image: url({u}/check.svg); }}
 """
         except OSError:
             ind = ""
@@ -2204,7 +2205,7 @@ class PropertiesDialog(QDialog):
             add(_("Inodo / Enlaces duros"), f"{st.st_ino} / {st.st_nlink}")
             add(_("Dispositivo"), dev_text(st))
             acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
-                   if os.access(p, f, follow_symlinks=False)]
+                   if plat.access(p, f)]
             add(_("Tu acceso"), ", ".join(acc) or "ninguno")
             if stat.S_ISDIR(st.st_mode):
                 self._calc_size([p])
@@ -3057,7 +3058,7 @@ class PropsPanel(_PanelBase):
             self._add(_("Permisos"), perm_text(st), mono=True)
             self._add(_("Propietario"), owner_of(st, p))
             acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
-                   if os.access(p, f, follow_symlinks=False)]
+                   if plat.access(p, f)]
             self._add(_("Tu acceso"), ", ".join(acc) or "ninguno")
             self._add(_("Protegido"), _("Sí (panel en solo lectura)") if self.main.protected(p) else _("No"))
             if stat.S_ISDIR(st.st_mode):
@@ -5524,7 +5525,22 @@ de Ubuntu.</p>
         s.sync()
 
 
+def _unhandled(tipo, valor, tb):
+    """Un error inesperado se informa sin cerrar el programa (PyQt lo cerraría por defecto)."""
+    import traceback
+    texto = "".join(traceback.format_exception(tipo, valor, tb))
+    sys.stderr.write(texto)
+    try:
+        d = os.path.join(os.path.expanduser("~"), ".cache", "hf-file-explorer")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "errores.log"), "a", encoding="utf-8") as f:
+            f.write(f"--- {datetime.datetime.now().isoformat()} {APP_NAME} {APP_VERSION}\n{texto}\n")
+    except OSError:
+        pass
+
+
 def main():
+    sys.excepthook = _unhandled
     if IS_WINDOWS:     # icono propio en la barra de tareas de Windows
         try:
             import ctypes

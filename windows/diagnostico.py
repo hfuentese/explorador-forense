@@ -21,7 +21,11 @@ import traceback  # noqa: E402
 from PyQt5.QtCore import qInstallMessageHandler  # noqa: E402
 
 
+ERRORES = []
+
+
 def gancho(tipo, valor, tb):
+    ERRORES.append(valor)
     print("EXCEPCIÓN NO CONTROLADA:\n" + "".join(traceback.format_exception(tipo, valor, tb)), flush=True)
 
 
@@ -56,8 +60,56 @@ for t in ("Sistema", "Claro", "Oscuro"):
 paso("menú Unidades")
 w._fill_drives()
 paso("acciones: " + ", ".join(a.text() for a in w.drives_menu.actions()))
+datos = os.path.join(home, "datos")
+os.makedirs(datos)
+archivos = []
+for i in range(3):
+    f = os.path.join(datos, f"archivo{i}.txt")
+    with open(f, "wb") as fo:
+        fo.write(b"linea\r\n" * (i + 1) * 100)
+    archivos.append(f)
+w.left.tab().navigate(datos)
+from PyQt5.QtWidgets import QMessageBox  # noqa: E402
+QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.No)
+QMessageBox.information = staticmethod(lambda *a, **k: QMessageBox.Ok)
+QMessageBox.warning = staticmethod(lambda *a, **k: QMessageBox.Ok)
+import certificacion_hash as C  # noqa: E402
+dialogos = [
+    ("hash", lambda: E.HashDialog(w, archivos)),
+    ("propiedades", lambda: E.PropertiesDialog(w, archivos)),
+    ("renombrado", lambda: E.BatchRenameDialog(w, archivos)),
+    ("buscar", lambda: E.SearchDialog(w, datos)),
+    ("favoritos", lambda: E.FavoritesDialog(w)),
+    ("preferencias", lambda: E.PreferencesDialog(w)),
+    ("certificacion", lambda: C.CertificacionHashWindow(w)),
+]
+for nombre, crear in dialogos:
+    paso("diálogo " + nombre)
+    dlg = crear()
+    dlg.show()
+    for _i in range(10):
+        app.processEvents()
+        time.sleep(0.03)
+    dlg.close()
+for nombre, fn in (("atajos", w.show_shortcuts), ("acerca de", w.about), ("permisos (desactivado)", w.edit_permissions),
+                   ("copia forense (desactivada)", w.open_imaging)):
+    paso(nombre)
+    QTimer.singleShot(400, lambda: [x.close() for x in app.topLevelWidgets() if x is not w and x.isVisible()])
+    fn()
+paso("hash de un archivo con saltos de línea de Windows")
+import hashlib  # noqa: E402
+esperado = hashlib.sha256(open(archivos[0], "rb").read()).hexdigest()
+obtenido = E.hash_file(archivos[0], ["sha256"])["sha256"]
+paso(f"sha256 esperado {esperado[:16]}… obtenido {obtenido[:16]}…")
+if esperado != obtenido:
+    ERRORES.append("hash distinto")
+paso("papelera")
+w.left.tab().refresh()
 paso("cerrando")
 w.quitting = True
 w.close()
+if ERRORES:
+    paso(f"FIN CON {len(ERRORES)} ERROR(ES)")
+    os._exit(1)
 paso("FIN OK")
 os._exit(0)

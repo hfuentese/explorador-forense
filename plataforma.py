@@ -42,6 +42,13 @@ def open_noatime(path):
     return os.fdopen(fd, "rb")
 
 
+def access(path, mode):
+    """os.access sin seguir enlaces simbólicos cuando el sistema lo permite (Windows no)."""
+    if os.access in os.supports_follow_symlinks:
+        return os.access(path, mode, follow_symlinks=False)
+    return os.access(path, mode)
+
+
 def name_is_valid(name):
     if not name or name in (".", "..") or "\0" in name:
         return False
