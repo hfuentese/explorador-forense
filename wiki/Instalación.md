@@ -6,7 +6,9 @@
 |---|---|---|
 | Python 3 | `python3` | Sí (viene con Ubuntu) |
 | PyQt5 | `python3-pyqt5` | Sí |
-| Traducción de Qt al español | `qttranslations5-l10n` | Recomendado |
+| Iconos SVG de Qt | `libqt5svg5` | Sí |
+| Traducción de los botones estándar de Qt (Aceptar, Cancelar…) | `qttranslations5-l10n` | Recomendado |
+| Letras para chino | `fonts-noto-cjk` | Solo si usa la interfaz en chino |
 | Metadatos internos (EXIF, PDF, Office, video) | `libimage-exiftool-perl` | Recomendado |
 | Montaje de unidades en solo lectura | `udisks2` | Recomendado (viene con Ubuntu) |
 | Cambiar permisos y leer dispositivos completos como administrador | `pkexec` | Recomendado (viene con Ubuntu); necesario para la copia forense |
@@ -16,16 +18,16 @@ Se desarrolló para Ubuntu 24.04. Debería funcionar en otras distribuciones con
 
 ## Opción A — Paquete `.deb` (recomendada)
 
-Descargue `explorador-forense_1.7_all.deb` desde **Releases** y, en la carpeta donde quedó el archivo, ejecute:
+Descargue `hf-file-explorer_1.8_all.deb` desde la [última versión en Releases](https://github.com/hfuentese/explorador-forense/releases/latest) y, en la carpeta donde quedó el archivo, ejecute:
 
 ```bash
-sudo apt install ./explorador-forense_1.7_all.deb
+sudo apt install ./hf-file-explorer_1.8_all.deb
 ```
 
-`apt` instala las dependencias obligatorias y las recomendadas. El programa aparece en el menú de aplicaciones como **Explorador Forense** y también se abre con el comando:
+`apt` instala las dependencias obligatorias y las recomendadas. El programa aparece en el menú de aplicaciones como **HF File Explorer** y también se abre con el comando:
 
 ```bash
-explorador-forense
+hf-file-explorer
 ```
 
 > **Aviso del Centro de aplicaciones:** si instala el `.deb` con doble clic, Ubuntu puede avisar que el software «no proviene de una fuente confiable». Ese aviso aparece con cualquier `.deb` descargado fuera de los repositorios de Ubuntu. Si instala desde la terminal, el aviso no aparece.
@@ -34,12 +36,12 @@ explorador-forense
 
 Instale el `.deb` nuevo con el mismo comando. Reemplaza la versión anterior y conserva su configuración.
 
-> **Si tenía *Explorador Dual Forense* (versión 1.6 o anterior):** el paquete `explorador-forense` lo reemplaza solo. El comando anterior `explorador-dual` sigue funcionando, y la configuración, los favoritos y los diseños se conservan.
+> **Si tenía *Explorador Forense* (1.7) o *Explorador Dual Forense* (1.6 o anterior):** el paquete `hf-file-explorer` lo reemplaza solo. Los comandos anteriores `explorador-forense` y `explorador-dual` siguen funcionando, y la configuración, los favoritos y los diseños se conservan.
 
 ### Desinstalar
 
 ```bash
-sudo apt remove explorador-forense
+sudo apt remove hf-file-explorer
 ```
 
 ## Opción B — Instalación solo para su usuario (sin `.deb`)
@@ -49,7 +51,7 @@ chmod +x instalar.sh
 ./instalar.sh
 ```
 
-Copia el programa en `~/.local/share/explorador-forense`, crea el comando `explorador-forense` en `~/.local/bin` y agrega el lanzador al menú. Para quitarlo:
+Copia el programa en `~/.local/share/hf-file-explorer`, crea el comando `hf-file-explorer` en `~/.local/bin` y agrega el lanzador al menú. Para quitarlo:
 
 ```bash
 ./desinstalar.sh
@@ -59,7 +61,7 @@ Copia el programa en `~/.local/share/explorador-forense`, crea el comando `explo
 
 ```bash
 sudo apt install python3-pyqt5
-python3 ExploradorForense.py
+python3 HFFileExplorer.py
 ```
 
 ## Construir el paquete `.deb`
@@ -68,25 +70,25 @@ python3 ExploradorForense.py
 ./construir_deb.sh
 ```
 
-El script toma la versión de `APP_VERSION` en `ExploradorForense.py`. Genera `explorador-forense_<versión>_all.deb` con:
+El script toma la versión de `APP_VERSION` en `HFFileExplorer.py`. Genera `hf-file-explorer_<versión>_all.deb` con:
 
 - lanzador;
 - ficha AppStream;
 - ícono;
-- manual (`man explorador-forense`);
+- manual (`man hf-file-explorer`);
 - copyright, registro de cambios y sumas md5.
 
 Para validar el paquete:
 
 ```bash
-lintian explorador-forense_1.7_all.deb
-appstreamcli validate --no-net paquete/mx.hectorfe.ExploradorForense.metainfo.xml
+lintian hf-file-explorer_1.8_all.deb
+appstreamcli validate --no-net paquete/mx.hectorfe.HFFileExplorer.metainfo.xml
 ```
 
 ## Opciones de línea de comandos
 
 ```
-explorador-forense [--bandeja] [carpeta]
+hf-file-explorer [--bandeja] [carpeta]
 ```
 
 | Opción | Efecto |
@@ -102,6 +104,6 @@ Solo se ejecuta una copia del programa. Si ya está abierto y lo vuelve a abrir,
 |---|---|
 | Explorador (paneles, diseño, favoritos, preferencias) | `~/.config/HectorFuentes/ExploradorDual.conf` |
 | Certificación Digital Hash (columnas, tipos de hash, opciones) | `~/.config/certificaciondigital/CertificacionDigital.cfg` |
-| Inicio automático (si activó la vigilancia en segundo plano) | `~/.config/autostart/explorador-forense.desktop` |
+| Inicio automático (si activó la vigilancia en segundo plano) | `~/.config/autostart/hf-file-explorer.desktop` |
 
 Para volver a la configuración de fábrica, cierre el programa y borre esos archivos.

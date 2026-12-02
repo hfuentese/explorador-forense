@@ -1,6 +1,10 @@
-# Explorador Forense — Wiki
+<p align="center"><img src="https://raw.githubusercontent.com/hfuentese/explorador-forense/main/iconos/hf-file-explorer-128.png" width="96"></p>
 
-**Administrador de archivos libre para Ubuntu/Linux con herramientas de informática forense.**
+# HF File Explorer — Wiki
+
+**El explorador de archivos seguro para Ubuntu:** doble panel, hash de un clic, memorias USB protegidas y 10 idiomas.
+
+> *English:* free dual-pane file explorer for Ubuntu with hashes, USB write protection and forensic copies. The interface is available in English — see [Idiomas](Idiomas).
 Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Forense · [hectorfe.com](https://hectorfe.com)
 
 ![Ventana principal](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/principal.png)
@@ -13,6 +17,7 @@ Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Foren
 | Saber qué está terminado y qué sigue | [Estado actual](Estado-actual) · [Hoja de ruta](Hoja-de-ruta) |
 | Hacer una copia forense o una extracción | [Copia y extracción forense](Copia-y-extracción-forense) |
 | Entender la protección en solo lectura | [Unidades externas y protección](Unidades-externas-y-protección) |
+| Cambiar el idioma o traducir | [Idiomas](Idiomas) |
 | Resolver una duda rápida | [Preguntas frecuentes](Preguntas-frecuentes) |
 | Mejorar el programa | [Cómo contribuir](Cómo-contribuir) |
 
@@ -24,6 +29,7 @@ Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Foren
 - **Certificación Digital Hash integrada**: MD5, SHA1, CRC32, SHA-256, SHA-384 y SHA-512.
 - **Doble panel con pestañas** y paneles móviles: Favoritos, Carpetas, Visor, Propiedades, Metadatos y Hash.
 - Editor de permisos, copia verificada, metadatos (exiftool) y detección de extensiones falsas.
+- **10 idiomas**: español (México, Latinoamérica, España), inglés (EE. UU., Reino Unido), portugués, francés, alemán, ruso y chino.
 
 ## Manual completo
 
@@ -38,7 +44,8 @@ Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Foren
 9. [Preferencias](Preferencias)
 10. [Atajos de teclado](Atajos-de-teclado)
 11. [Copia forense, extracción forense, actas y bitácoras](Copia-y-extracción-forense)
+12. [Idiomas y traducciones](Idiomas)
 
-[Historial de cambios (1.0 → 1.7)](Historial-de-cambios)
+[Historial de cambios (1.0 → 1.8)](Historial-de-cambios)
 
 > **Aviso para uso pericial.** La protección del programa **no sustituye** a un bloqueador de escritura físico. Quien lo use en peritajes es responsable de validar los resultados con los procedimientos de su laboratorio.

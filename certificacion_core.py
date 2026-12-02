@@ -4,7 +4,7 @@
 # Copyright (C) 2026 M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
 """
 Certificación Digital Hash - núcleo (sin interfaz gráfica).
-Integrado en Explorador Forense. Autor: M.C. Héctor Fuentes Estolano.
+Integrado en HF File Explorer. Autor: M.C. Héctor Fuentes Estolano.
 
 Reimplementación independiente para Ubuntu/Linux de la funcionalidad de
 HashMyFiles (NirSoft). No está afiliada a NirSoft.
@@ -15,6 +15,8 @@ detección de archivos idénticos y exportación (texto, tabulado, CSV, HTML, XM
 """
 
 import os
+
+from i18n import _
 import sys
 import stat
 import time
@@ -28,7 +30,7 @@ import html
 import struct
 import socket
 
-APP_NAME = "Certificación Digital Hash"
+APP_NAME = _("Certificación Digital Hash")
 APP_VERSION = "1.1"
 APP_ID = "certificaciondigital"
 
@@ -76,13 +78,13 @@ XML_TAG = {k: COL_TITLE[k].lower().replace(" ", "_").replace("-", "") for k in C
 
 # Títulos en español (las etiquetas XML se conservan como en el original, por compatibilidad)
 COL_TITLE.update({
-    "filename": "Nombre", "md5": "MD5", "sha1": "SHA1", "crc32": "CRC32", "sha256": "SHA-256",
-    "sha512": "SHA-512", "sha384": "SHA-384", "fullpath": "Ruta completa",
-    "mtime": "Modificado", "btime": "Creado", "size": "Tamaño", "version": "Versión de archivo",
-    "prodversion": "Versión de producto", "identical": "Idéntico", "ext": "Extensión",
-    "attrs": "Atributos", "ctime": "Cambio de entrada (ctime)", "hstart": "Inicio del hash",
-    "hend": "Fin del hash", "hdur": "Duración del hash", "pid": "ID de proceso",
-    "pname": "Nombre de proceso", "ppath": "Ruta de proceso"})
+    "filename": _("Nombre"), "md5": "MD5", "sha1": "SHA1", "crc32": "CRC32", "sha256": "SHA-256",
+    "sha512": "SHA-512", "sha384": "SHA-384", "fullpath": _("Ruta completa"),
+    "mtime": _("Modificado"), "btime": _("Creado"), "size": _("Tamaño"), "version": _("Versión de archivo"),
+    "prodversion": _("Versión de producto"), "identical": _("Idéntico"), "ext": _("Extensión"),
+    "attrs": _("Atributos"), "ctime": _("Cambio de entrada (ctime)"), "hstart": _("Inicio del hash"),
+    "hend": _("Fin del hash"), "hdur": _("Duración del hash"), "pid": _("ID de proceso"),
+    "pname": _("Nombre de proceso"), "ppath": _("Ruta de proceso")})
 
 CHUNK = 1024 * 1024
 
@@ -389,9 +391,9 @@ def fmt_value(rec, key, opts):
         return rec.path
     if key in HASH_KEYS:
         if rec.status == "error":
-            return "Error: " + rec.error if key == first_enabled_hash(opts) else ""
+            return _("Error: ") + rec.error if key == first_enabled_hash(opts) else ""
         if rec.status == "hashing" and opts.live_hashes and key == first_enabled_hash(opts):
-            return "Loading %d%%..." % rec.progress
+            return _("Loading %d%%...") % rec.progress
         v = rec.hashes.get(key)
         if v is None:
             return ""
@@ -540,13 +542,13 @@ def process_files(pid):
 # --------------------------------------------------------------------------
 SAVE_FORMATS = [
     # (id, descripción, extensión, switch CLI)
-    ("text",     "Text File",                 "txt",  "stext"),
-    ("tab",      "Tab delimited text file",   "txt",  "stab"),
-    ("tabular",  "Tabular Text File",         "txt",  "stabular"),
-    ("html",     "HTML File - Horizontal",    "html", "shtml"),
-    ("verhtml",  "HTML File - Vertical",      "html", "sverhtml"),
-    ("xml",      "XML File",                  "xml",  "sxml"),
-    ("csv",      "Comma Delimited File",      "csv",  "scomma"),
+    ("text",     _("Text File"),                 "txt",  "stext"),
+    ("tab",      _("Tab delimited text file"),   "txt",  "stab"),
+    ("tabular",  _("Tabular Text File"),         "txt",  "stabular"),
+    ("html",     _("HTML File - Horizontal"),    "html", "shtml"),
+    ("verhtml",  _("HTML File - Vertical"),      "html", "sverhtml"),
+    ("xml",      _("XML File"),                  "xml",  "sxml"),
+    ("csv",      _("Comma Delimited File"),      "csv",  "scomma"),
 ]
 
 
@@ -556,7 +558,7 @@ def _csv_field(s):
     return s
 
 
-def export_records(records, keys, fmt, opts, title="Lista de hashes de archivos"):
+def export_records(records, keys, fmt, opts, title=_("Lista de hashes de archivos")):
     rows = [[fmt_value(r, k, opts) for k in keys] for r in records]
     titles = [COL_TITLE[k] for k in keys]
     nl = "\n"
@@ -624,9 +626,9 @@ def export_records(records, keys, fmt, opts, title="Lista de hashes de archivos"
                 for t, v in zip(titles, r):
                     body.append('<tr><td class="k" nowrap>%s</td><td>%s</td></tr>' % (e(t), e(v)))
                 body.append("</table><p>")
-        foot = ("<br><h4>Creado con %s %s</h4></body></html>\n" % (e(APP_NAME), APP_VERSION))
+        foot = (_("<br><h4>Creado con %s %s</h4></body></html>\n") % (e(APP_NAME), APP_VERSION))
         return head + nl.join(body) + foot
-    raise ValueError("Formato desconocido: %s" % fmt)
+    raise ValueError(_("Formato desconocido: %s") % fmt)
 
 
 # Colores para grupos de archivos idénticos (pastel, legibles con texto negro)

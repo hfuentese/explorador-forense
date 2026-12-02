@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>mx.hectorfe.ExploradorForense</id>
+  <id>mx.hectorfe.HFFileExplorer</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Explorador Forense</name>
-  <summary>Administrador de archivos con herramientas forenses</summary>
+  <name>HF File Explorer</name>
+  <summary>Explorador de archivos seguro con hash y protección de USB</summary>
+  <summary xml:lang="en">Secure file explorer with hashes and USB protection</summary>
+  <summary xml:lang="pt_BR">Explorador de arquivos seguro com hash e proteção de USB</summary>
+  <summary xml:lang="fr">Explorateur de fichiers sûr avec hash et protection USB</summary>
+  <summary xml:lang="de">Sicherer Dateimanager mit Hashes und USB-Schutz</summary>
+  <summary xml:lang="ru">Надёжный файловый менеджер с хешами и защитой USB</summary>
+  <summary xml:lang="zh_CN">带哈希校验和 USB 保护的安全文件管理器</summary>
   <developer id="mx.hectorfe">
     <name>M.C. Héctor Fuentes Estolano</name>
   </developer>
   <description>
     <p>
-      Administrador de archivos de doble panel para Ubuntu pensado para el trabajo
-      pericial en informática forense.
+      Explorador de archivos de doble panel para Ubuntu que protege sus memorias USB y
+      discos, calcula hashes y hace copias verificadas. Creado por un perito en
+      informática forense; disponible en 10 idiomas.
     </p>
     <ul>
       <li>Dos paneles con pestañas y paneles móviles: visor, propiedades, metadatos, hash y favoritos</li>
@@ -20,10 +27,11 @@
       <li>Certificación Digital Hash integrada: MD5, SHA1, CRC32, SHA-256, SHA-384 y SHA-512, idénticos y reportes</li>
       <li>Memorias USB, CD/DVD y discos externos se abren protegidos en solo lectura</li>
       <li>Copia forense bit a bit (imagen .dd o clon), extracción forense de archivos, actas y bitácoras con hash</li>
+      <li>Interfaz en español (México, Latinoamérica, España), inglés (EE. UU., Reino Unido), portugués, francés, alemán, ruso y chino</li>
     </ul>
   </description>
-  <launchable type="desktop-id">mx.hectorfe.ExploradorForense.desktop</launchable>
-  <icon type="stock">explorador-forense</icon>
+  <launchable type="desktop-id">mx.hectorfe.HFFileExplorer.desktop</launchable>
+  <icon type="stock">hf-file-explorer</icon>
   <url type="homepage">https://hectorfe.com</url>
   <url type="contact">https://hectorfe.com</url>
   <url type="bugtracker">https://github.com/hfuentese/explorador-forense/issues</url>
@@ -39,12 +47,21 @@
     <keyword>hash</keyword>
     <keyword>archivos</keyword>
     <keyword>peritaje</keyword>
+    <keyword>usb</keyword>
+    <keyword>file manager</keyword>
   </keywords>
   <provides>
-    <binary>explorador-forense</binary>
+    <binary>hf-file-explorer</binary>
+    <id>mx.hectorfe.ExploradorForense</id>
   </provides>
+  <replaces>
+    <id>mx.hectorfe.ExploradorForense</id>
+  </replaces>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8" date="2026-12-01">
+      <description><p>Nuevo nombre e icono: HF File Explorer. Interfaz en 10 idiomas con selector de idioma; botones y casillas con mejor contraste; publicación automática en GitHub Releases.</p></description>
+    </release>
     <release version="1.7" date="2026-11-28">
       <description><p>Nuevo nombre: Explorador Forense. Al conectar una unidad pregunta: solo lectura, extracción forense o copia forense bit a bit; actas y bitácoras con hash.</p></description>
     </release>

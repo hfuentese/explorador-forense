@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
 """
-Auxiliar de adquisición forense bit a bit (Explorador Forense).
+Auxiliar de adquisición forense bit a bit (HF File Explorer).
 
 Se ejecuta con privilegios (pkexec) cuando el usuario no puede leer el dispositivo.
 Lee el ORIGEN en bloques, nunca escribe en él, y calcula los hashes mientras copia.

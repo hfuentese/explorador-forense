@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=HF File Explorer
+GenericName=Explorador de archivos
+GenericName[en]=File Explorer
+GenericName[pt_BR]=Explorador de arquivos
+GenericName[fr]=Explorateur de fichiers
+GenericName[de]=Dateimanager
+GenericName[ru]=Файловый менеджер
+GenericName[zh_CN]=文件管理器
+Comment=Explorador de archivos seguro: doble panel, hash y protección de memorias USB
+Comment[en]=Secure file explorer: dual pane, hashes and USB drive protection
+Comment[pt_BR]=Explorador de arquivos seguro: painel duplo, hash e proteção de pen drives
+Comment[fr]=Explorateur de fichiers sûr : double panneau, hash et protection des clés USB
+Comment[de]=Sicherer Dateimanager: zwei Bereiche, Hashes und Schutz für USB-Sticks
+Comment[ru]=Надёжный файловый менеджер: две панели, хеши и защита USB-накопителей
+Comment[zh_CN]=安全的文件管理器：双面板、哈希校验和 U 盘保护
+Exec=hf-file-explorer %f
+Icon=hf-file-explorer
+Terminal=false
+Categories=System;FileManager;Utility;
+MimeType=inode/directory;
+Keywords=files;hash;usb;forensic;archivos;forense;peritaje;
+StartupWMClass=hf-file-explorer

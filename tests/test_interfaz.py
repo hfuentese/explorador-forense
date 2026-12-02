@@ -31,7 +31,7 @@ class PruebasInterfaz(unittest.TestCase):
         os.environ["HOME"] = cls.home.name
         os.environ["XDG_CONFIG_HOME"] = os.path.join(cls.home.name, ".config")
         cls.app = QApplication.instance() or QApplication([])
-        import ExploradorForense as E
+        import HFFileExplorer as E
         cls.E = E
         cls.w = E.MainWindow()
         cls.w.prefs["usb_ask"] = False

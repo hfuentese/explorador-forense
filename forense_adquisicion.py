@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
 """
-Adquisición forense para Explorador Forense.
+Adquisición forense para HF File Explorer.
 
 - Copia forense bit a bit (imagen .dd, opcionalmente dividida, o clonado a otro dispositivo)
 - Extracción forense lógica (archivos con metadatos, hash por archivo y manifiesto)
@@ -12,6 +12,8 @@ Adquisición forense para Explorador Forense.
 Autor: M.C. Héctor Fuentes Estolano.
 """
 import os
+
+from i18n import _
 import sys
 import csv
 import json
@@ -127,22 +129,21 @@ def device_details(disk):
 
 
 def device_text(info):
-    lines = [f"Dispositivo: {info.get('ruta', '')}"]
-    for k, t in (("fabricante", "Fabricante"), ("modelo", "Modelo"), ("serie", "Número de serie"),
-                 ("transporte", "Conexión"), ("usb_id_fabricante", "USB ID fabricante"),
-                 ("usb_id_producto", "USB ID producto"), ("tabla_particiones", "Tabla de particiones"),
-                 ("id_tabla", "ID de la tabla"), ("sector_logico", "Sector lógico (bytes)"),
-                 ("sector_fisico", "Sector físico (bytes)")):
+    lines = [_("Dispositivo: {v}").format(v=info.get('ruta', ''))]
+    for k, t in (("fabricante", _("Fabricante")), ("modelo", _("Modelo")), ("serie", _("Número de serie")),
+                 ("transporte", _("Conexión")), ("usb_id_fabricante", _("USB ID fabricante")),
+                 ("usb_id_producto", _("USB ID producto")), ("tabla_particiones", _("Tabla de particiones")),
+                 ("id_tabla", _("ID de la tabla")), ("sector_logico", _("Sector lógico (bytes)")),
+                 ("sector_fisico", _("Sector físico (bytes)"))):
         if info.get(k):
             lines.append(f"{t}: {info[k]}")
     if info.get("tamano"):
-        lines.append(f"Tamaño: {info['tamano']:,} bytes ({hsize(info['tamano'])})".replace(",", " "))
+        lines.append(_("Tamaño: {v:,} bytes ({v2})").format(v=info['tamano'], v2=hsize(info['tamano'])).replace(",", " "))
     for p in info.get("particiones", []):
-        lines.append(f"  Partición {p['ruta']}: {p['fs'] or 'sin sistema de archivos'} «{p['etiqueta']}» "
-                     f"{hsize(p['tamano'])} UUID {p['uuid'] or '-'}" + (f" montada en {p['montaje']}" if p['montaje'] else ""))
+        lines.append(_("  Partición {v}: {v2} «{v3}» {v4} UUID {v5}").format(v=p['ruta'], v2=p['fs'] or _('sin sistema de archivos'), v3=p['etiqueta'], v4=hsize(p['tamano']), v5=p['uuid'] or '-') + (_(" montada en {v}").format(v=p['montaje']) if p['montaje'] else ""))
     if not info.get("particiones") and info.get("fs"):
-        lines.append(f"  Sistema de archivos: {info['fs']} «{info.get('etiqueta', '')}»"
-                     + (f" montado en {info['montaje']}" if info.get("montaje") else ""))
+        lines.append(_("  Sistema de archivos: {v} «{v2}»").format(v=info['fs'], v2=info.get('etiqueta', ''))
+                     + (_(" montado en {v}").format(v=info['montaje']) if info.get("montaje") else ""))
     return "\n".join(lines)
 
 
@@ -190,9 +191,9 @@ class AuditLog:
         si = system_info()
         with open(self.path, "a", encoding="utf-8") as f:
             f.write("=" * 78 + "\n")
-            f.write(f"BITÁCORA: {titulo}\n")
-            f.write(f"Inicio: {now_str()}\n")
-            f.write(f"Equipo: {si['equipo']} · Usuario: {si['usuario']} · {si['sistema']} · kernel {si['kernel']}\n")
+            f.write(_("BITÁCORA: {titulo}\n").format(titulo=titulo))
+            f.write(_("Inicio: {v}\n").format(v=now_str()))
+            f.write(_("Equipo: {v} · Usuario: {v2} · {v3} · kernel {v4}\n").format(v=si['equipo'], v2=si['usuario'], v3=si['sistema'], v4=si['kernel']))
             for line in (encabezado or []):
                 f.write(line + "\n")
             f.write("=" * 78 + "\n")
@@ -203,7 +204,7 @@ class AuditLog:
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(f"[{now_str()}] {msg}\n")
 
-    def close(self, msg="Fin de la bitácora"):
+    def close(self, msg=_("Fin de la bitácora")):
         if self.closed:
             return None
         self.log(msg)
@@ -229,65 +230,65 @@ def write_acta(folder, d):
         if v not in (None, ""):
             rows.append((k, str(v)))
 
-    sec("Datos del caso")
-    for k, t in (("expediente", "Expediente / carpeta / causa"), ("indicio", "Indicio / evidencia"),
-                 ("descripcion", "Descripción del indicio"), ("perito", "Perito"), ("notas", "Observaciones")):
+    sec(_("Datos del caso"))
+    for k, t in (("expediente", _("Expediente / carpeta / causa")), ("indicio", _("Indicio / evidencia")),
+                 ("descripcion", _("Descripción del indicio")), ("perito", _("Perito")), ("notas", _("Observaciones"))):
         row(t, d["caso"].get(k))
-    sec("Operación")
-    row("Tipo de operación", d["operacion"])
-    row("Método", d.get("metodo"))
-    row("Inicio", d.get("inicio"))
-    row("Fin", d.get("fin"))
-    row("Duración", d.get("duracion"))
-    row("Herramienta", d.get("herramienta"))
+    sec(_("Operación"))
+    row(_("Tipo de operación"), d["operacion"])
+    row(_("Método"), d.get("metodo"))
+    row(_("Inicio"), d.get("inicio"))
+    row(_("Fin"), d.get("fin"))
+    row(_("Duración"), d.get("duracion"))
+    row(_("Herramienta"), d.get("herramienta"))
     si = system_info()
-    row("Equipo de adquisición", f"{si['equipo']} · {si['sistema']} · kernel {si['kernel']}")
-    row("Usuario del sistema", si["usuario"])
-    sec("Origen")
+    row(_("Equipo de adquisición"), _("{v} · {v2} · kernel {v3}").format(v=si['equipo'], v2=si['sistema'], v3=si['kernel']))
+    row(_("Usuario del sistema"), si["usuario"])
+    sec(_("Origen"))
     for line in device_text(d.get("dispositivo", {})).splitlines():
         if ":" in line and not line.startswith("  "):
             k, v = line.split(":", 1)
             row(k.strip(), v.strip())
         else:
             row("·", line.strip())
-    row("Ruta de origen", d.get("origen"))
-    row("Estado del montaje del origen", d.get("estado_origen"))
+    row(_("Ruta de origen"), d.get("origen"))
+    row(_("Estado del montaje del origen"), d.get("estado_origen"))
     if d.get("bytes_copiados"):
-        row("Bytes leídos del origen", f"{d['bytes_copiados']:,}".replace(",", " ") + f" ({hsize(d['bytes_copiados'])})")
-    sec("Destino")
-    row("Destino", d.get("destino"))
+        row(_("Bytes leídos del origen"), f"{d['bytes_copiados']:,}".replace(",", " ") + f" ({hsize(d['bytes_copiados'])})")
+    sec(_("Destino"))
+    row(_("Destino"), d.get("destino"))
     for i, s in enumerate(d.get("segmentos", []), 1):
-        row(f"Segmento {i}", s)
+        row(_("Segmento {i}").format(i=i), s)
     if d.get("archivos") is not None:
-        row("Archivos copiados", d["archivos"])
-        row("Carpetas", d.get("carpetas"))
-        row("Bytes copiados", f"{d.get('bytes', 0):,}".replace(",", " "))
-    sec("Hashes")
+        row(_("Archivos copiados"), d["archivos"])
+        row(_("Carpetas"), d.get("carpetas"))
+        row(_("Bytes copiados"), f"{d.get('bytes', 0):,}".replace(",", " "))
+    sec(_("Hashes"))
     for a in ("md5", "sha1", "sha256"):
         if d.get("hash_origen", {}).get(a):
-            row(f"{ALGO_TITLE[a]} del origen", d["hash_origen"][a])
+            row(_("{v} del origen").format(v=ALGO_TITLE[a]), d["hash_origen"][a])
         if d.get("hash_copia", {}).get(a):
-            row(f"{ALGO_TITLE[a]} de la copia", d["hash_copia"][a])
+            row(_("{v} de la copia").format(v=ALGO_TITLE[a]), d["hash_copia"][a])
         if d.get("hash_origen2", {}).get(a):
-            row(f"{ALGO_TITLE[a]} segunda lectura del origen", d["hash_origen2"][a])
+            row(_("{v} segunda lectura del origen").format(v=ALGO_TITLE[a]), d["hash_origen2"][a])
     if d.get("hash_manifiesto"):
-        row("SHA-256 del manifiesto", d["hash_manifiesto"])
-    sec("Resultado")
-    row("Verificación", d.get("verificacion"))
-    row("Bloques ilegibles", d.get("bloques_malos"))
-    row("Errores", d.get("errores_txt"))
-    row("Bitácora", d.get("bitacora"))
+        row(_("SHA-256 del manifiesto"), d["hash_manifiesto"])
+    sec(_("Resultado"))
+    row(_("Verificación"), d.get("verificacion"))
+    row(_("Bloques ilegibles"), d.get("bloques_malos"))
+    row(_("Errores"), d.get("errores_txt"))
+    row(_("Bitácora"), d.get("bitacora"))
 
-    txt = ["ACTA DE ADQUISICIÓN FORENSE", "=" * 60]
+    txt = [_("ACTA DE ADQUISICIÓN FORENSE"), "=" * 60]
     body = []
     for k, v in rows:
         if k == "__SEC__":
             txt += ["", v.upper(), "-" * 60]
-            body.append(f"<tr><th colspan='2' class='s'>{e(v)}</th></tr>")
+            body.append(_("<tr><th colspan='2' class='s'>{v}</th></tr>").format(v=e(v)))
         else:
             txt.append(f"{k}: {v}")
             mono = " class='h'" if any(a in k for a in ("MD5", "SHA")) else ""
-            body.append(f"<tr><td class='k'>{e(k)}</td><td{mono}>{e(v)}</td></tr>")
+            body.append(_("<tr><td class='k'>{v}</td><td{mono}>{v2}</td></tr>").format(v=e(k), mono=mono, v2=e(v)))
     doc = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Acta de adquisición forense</title>
 <style>body{{font-family:Arial,sans-serif;font-size:12px;margin:24px}}h1{{font-size:18px}}
 table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #999;padding:4px 6px;vertical-align:top;text-align:left}}
@@ -358,30 +359,30 @@ class HelperWorker(QThread):
             if tag == "INFO":
                 kv = dict(x.split("=", 1) for x in p[1:] if "=" in x)
                 r["total"] = int(kv.get("total", 0))
-                self.event.emit(f"Tamaño del origen: {r['total']:,} bytes".replace(",", " "))
+                self.event.emit(_("Tamaño del origen: {v:,} bytes").format(v=r['total']).replace(",", " "))
             elif tag == "PROG":
-                self.progress.emit("Copiando", int(p[1]), r["total"])
+                self.progress.emit(_("Copiando"), int(p[1]), r["total"])
             elif tag == "VPROG":
                 v = int(p[1])
                 if v < last_v:
                     vpass += 1
                 last_v = v
-                self.progress.emit("Verificando" if vpass == 1 else "Segunda lectura del origen", v, r["total"])
+                self.progress.emit(_("Verificando") if vpass == 1 else _("Segunda lectura del origen"), v, r["total"])
             elif tag == "SEG":
                 r["segs"].append(" ".join(p[1:]))
-                self.event.emit(f"Segmento creado: {' '.join(p[1:])}")
+                self.event.emit(_("Segmento creado: {v}").format(v=' '.join(p[1:])))
             elif tag == "BAD":
                 r["bad"].append((int(p[1]), int(p[2])))
-                self.event.emit(f"⚠ Bloque ilegible en el desplazamiento {p[1]} ({p[2]} bytes); se rellenó con ceros")
+                self.event.emit(_("⚠ Bloque ilegible en el desplazamiento {v} ({v2} bytes); se rellenó con ceros").format(v=p[1], v2=p[2]))
             elif tag == "HASH":
                 r["hash"][p[1]] = p[2]
-                self.event.emit(f"{ALGO_TITLE.get(p[1], p[1])} del origen: {p[2]}")
+                self.event.emit(_("{v} del origen: {v2}").format(v=ALGO_TITLE.get(p[1], p[1]), v2=p[2]))
             elif tag == "VHASH":
                 r["vhash"][p[1]] = p[2]
-                self.event.emit(f"{ALGO_TITLE.get(p[1], p[1])} de la copia: {p[2]}")
+                self.event.emit(_("{v} de la copia: {v2}").format(v=ALGO_TITLE.get(p[1], p[1]), v2=p[2]))
             elif tag == "SRC2":
                 r["src2"][p[1]] = p[2]
-                self.event.emit(f"{ALGO_TITLE.get(p[1], p[1])} segunda lectura del origen: {p[2]}")
+                self.event.emit(_("{v} segunda lectura del origen: {v2}").format(v=ALGO_TITLE.get(p[1], p[1]), v2=p[2]))
             elif tag in ("DONE", "CANCELLED"):
                 r["status"] = tag
             elif tag == "ERROR":
@@ -391,8 +392,8 @@ class HelperWorker(QThread):
         err = self.proc.stderr.read().strip()
         if not r["status"]:
             r["status"] = "ERROR"
-            r["error"] = err or ("Autenticación cancelada o denegada" if self.proc.returncode in (126, 127)
-                                 else f"El proceso terminó con código {self.proc.returncode}")
+            r["error"] = err or (_("Autenticación cancelada o denegada") if self.proc.returncode in (126, 127)
+                                 else _("El proceso terminó con código {returncode}").format(returncode=self.proc.returncode))
         self.finished_ok.emit(r)
 
 
@@ -437,7 +438,7 @@ class ExtractWorker(QThread):
                 files.append((p, st))
                 if stat.S_ISREG(st.st_mode):
                     total += st.st_size
-        self.event.emit(f"Inventario: {len(files)} archivos, {len(dirs)} carpetas, {total:,} bytes".replace(",", " "))
+        self.event.emit(_("Inventario: {n} archivos, {n2} carpetas, {total:,} bytes").format(n=len(files), n2=len(dirs), total=total).replace(",", " "))
         os.makedirs(self.dst, exist_ok=True)
         for d in dirs:
             os.makedirs(os.path.join(self.dst, os.path.relpath(d, self.src)), exist_ok=True)
@@ -453,12 +454,12 @@ class ExtractWorker(QThread):
                    "permisos": stat.filemode(st.st_mode), "tipo": "", "verificacion": "", "error": ""}
             try:
                 if stat.S_ISLNK(st.st_mode):
-                    row["tipo"] = "Enlace simbólico → " + os.readlink(p)
+                    row["tipo"] = _("Enlace simbólico → ") + os.readlink(p)
                     os.symlink(os.readlink(p), out)
                 elif not stat.S_ISREG(st.st_mode):
-                    row["tipo"] = "Especial (omitido)"
+                    row["tipo"] = _("Especial (omitido)")
                 else:
-                    row["tipo"] = "Archivo"
+                    row["tipo"] = _("Archivo")
                     hs = {a: hashlib.new(a) for a in self.algos}
                     with self._open_src(p) as fi, open(out, "wb") as fo:
                         while True:
@@ -487,9 +488,9 @@ class ExtractWorker(QThread):
                                 for h in vh.values():
                                     h.update(b)
                         ok = all(vh[a].hexdigest() == row[a] for a in self.algos)
-                        row["verificacion"] = "Coincide" if ok else "NO COINCIDE"
+                        row["verificacion"] = _("Coincide") if ok else _("NO COINCIDE")
                         if not ok:
-                            errors.append(f"Hash distinto tras copiar: {rel}")
+                            errors.append(_("Hash distinto tras copiar: {rel}").format(rel=rel))
             except OSError as ex:
                 row["error"] = ex.strerror or str(ex)
                 errors.append(f"{rel}: {row['error']}")
@@ -516,22 +517,22 @@ class BurnWorker(QThread):
     def run(self):
         steps = [
             (["xorriso", "-outdev", self.device, "-blank", "as_needed", "-volid", self.label, "-md5", "on",
-              "-map", self.folder, "/", "-commit"], "Grabando el disco…"),
+              "-map", self.folder, "/", "-commit"], _("Grabando el disco…")),
             (["xorriso", "-indev", self.device, "-md5", "on", "-check_md5", "FAILURE", "--", "/"],
-             "Verificando el disco grabado (MD5 de cada archivo)…"),
-            (["xorriso", "-indev", self.device, "-eject", "all"], "Expulsando…")]
+             _("Verificando el disco grabado (MD5 de cada archivo)…")),
+            (["xorriso", "-indev", self.device, "-eject", "all"], _("Expulsando…"))]
         for cmd, msg in steps:
             self.event.emit(msg)
             try:
                 r = subprocess.run(cmd, capture_output=True, text=True)
             except FileNotFoundError:
-                self.finished_ok.emit(False, "No está instalado xorriso (sudo apt install xorriso).")
+                self.finished_ok.emit(False, _("No está instalado xorriso (sudo apt install xorriso)."))
                 return
             tail = (r.stderr or r.stdout).strip().splitlines()[-3:]
             if r.returncode != 0:
-                self.finished_ok.emit(False, "\n".join(tail) or f"xorriso terminó con código {r.returncode}")
+                self.finished_ok.emit(False, "\n".join(tail) or _("xorriso terminó con código {returncode}").format(returncode=r.returncode))
                 return
-        self.finished_ok.emit(True, "Disco grabado y verificado.")
+        self.finished_ok.emit(True, _("Disco grabado y verificado."))
 
 
 # ======================================================================================
@@ -542,7 +543,7 @@ class DeviceActionDialog(QDialog):
 
     def __init__(self, parent, d, log_dir):
         super().__init__(parent)
-        self.setWindowTitle("Unidad conectada")
+        self.setWindowTitle(_("Unidad conectada"))
         self.setMinimumWidth(700)
         lay = QVBoxLayout(self)
         name = d.get("label") or d.get("model") or os.path.basename(d["path"])
@@ -555,19 +556,19 @@ class DeviceActionDialog(QDialog):
         sub = QLabel(" · ".join(x for x in (d.get("model") or "", d.get("disk") or d["path"], d.get("fstype") or "",
                                             hsize(d.get("size"))) if x))
         lay.addWidget(sub)
-        q = QLabel("¿Qué desea hacer con esta unidad?")
+        q = QLabel(_("¿Qué desea hacer con esta unidad?"))
         q.setContentsMargins(0, 8, 0, 4)
         lay.addWidget(q)
         self.group = QButtonGroup(self)
-        opts = [("lectura", "Solo lectura — explorar la unidad protegida",
-                 "La unidad se abre en una pestaña con 🔒. No se puede escribir, borrar ni modificar nada en ella."),
-                ("extraccion", "Extracción forense — copiar los archivos con hash",
-                 "Adquisición lógica: copia los archivos y carpetas visibles con sus fechas, calcula el hash de "
-                 "cada archivo, verifica la copia y genera manifiesto, acta y bitácora."),
-                ("copia", "Copia forense — imagen bit a bit del dispositivo completo",
-                 "Adquisición física: copia sector por sector todo el dispositivo (incluye espacio libre y "
+        opts = [("lectura", _("Solo lectura — explorar la unidad protegida"),
+                 _("La unidad se abre en una pestaña con 🔒. No se puede escribir, borrar ni modificar nada en ella.")),
+                ("extraccion", _("Extracción forense — copiar los archivos con hash"),
+                 _("Adquisición lógica: copia los archivos y carpetas visibles con sus fechas, calcula el hash de "
+                 "cada archivo, verifica la copia y genera manifiesto, acta y bitácora.")),
+                ("copia", _("Copia forense — imagen bit a bit del dispositivo completo"),
+                 _("Adquisición física: copia sector por sector todo el dispositivo (incluye espacio libre y "
                  "archivos borrados) a una imagen .dd o a otro dispositivo, con hash del origen y de la copia, "
-                 "acta y bitácora.")]
+                 "acta y bitácora."))]
         for i, (key, title, desc) in enumerate(opts):
             rb = QRadioButton(title)
             rb.setProperty("key", key)
@@ -575,7 +576,7 @@ class DeviceActionDialog(QDialog):
                 rb.setChecked(True)
             self.group.addButton(rb, i)
             lay.addWidget(rb)
-            dl = QLabel(f"<small>{html.escape(desc)}</small>")
+            dl = QLabel(_("<small>{v}</small>").format(v=html.escape(desc)))
             dl.setWordWrap(True)
             dl.setContentsMargins(24, 0, 0, 6)
             dl.setMinimumHeight(dl.heightForWidth(640) + 4)
@@ -583,27 +584,27 @@ class DeviceActionDialog(QDialog):
         sep = QFrame()
         sep.setFrameShape(QFrame.HLine)
         lay.addWidget(sep)
-        self.log_cb = QCheckBox("Registrar bitácora (log) de esta operación")
+        self.log_cb = QCheckBox(_("Registrar bitácora (log) de esta operación"))
         lay.addWidget(self.log_cb)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Carpeta de bitácoras:"))
+        row.addWidget(QLabel(_("Carpeta de bitácoras:")))
         self.log_dir = QLineEdit(log_dir)
         b = QPushButton("…")
         b.clicked.connect(self._browse)
         row.addWidget(self.log_dir)
         row.addWidget(b)
         lay.addLayout(row)
-        self.never = QCheckBox("No volver a preguntar (abrir siempre en solo lectura)")
+        self.never = QCheckBox(_("No volver a preguntar (abrir siempre en solo lectura)"))
         lay.addWidget(self.never)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Continuar")
-        bb.button(QDialogButtonBox.Cancel).setText("Ignorar la unidad")
+        bb.button(QDialogButtonBox.Ok).setText(_("Continuar"))
+        bb.button(QDialogButtonBox.Cancel).setText(_("Ignorar la unidad"))
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
     def _browse(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de bitácoras", self.log_dir.text())
+        d = QFileDialog.getExistingDirectory(self, _("Carpeta de bitácoras"), self.log_dir.text())
         if d:
             self.log_dir.setText(d)
 
@@ -616,7 +617,7 @@ class DeviceActionDialog(QDialog):
 # ======================================================================================
 class CaseBox(QGroupBox):
     def __init__(self, perito, settings=None):
-        super().__init__("Datos del caso (aparecen en el acta y en la bitácora)")
+        super().__init__(_("Datos del caso (aparecen en el acta y en la bitácora)"))
         self.settings = settings
         f = QFormLayout(self)
         self.expediente = QLineEdit(settings.value("acq_expediente", "") if settings else "")
@@ -625,13 +626,13 @@ class CaseBox(QGroupBox):
         self.perito = QLineEdit(perito)
         self.notas = QLineEdit()
         self.expediente.setPlaceholderText("Ej. 917/2026")
-        self.indicio.setPlaceholderText("Ej. INDICIO 1")
-        self.descripcion.setPlaceholderText("Ej. Memoria USB Kingston negra, 16 GB")
-        f.addRow("Expediente / causa:", self.expediente)
-        f.addRow("Indicio / evidencia:", self.indicio)
-        f.addRow("Descripción:", self.descripcion)
-        f.addRow("Perito:", self.perito)
-        f.addRow("Observaciones:", self.notas)
+        self.indicio.setPlaceholderText(_("Ej. INDICIO 1"))
+        self.descripcion.setPlaceholderText(_("Ej. Memoria USB Kingston negra, 16 GB"))
+        f.addRow(_("Expediente / causa:"), self.expediente)
+        f.addRow(_("Indicio / evidencia:"), self.indicio)
+        f.addRow(_("Descripción:"), self.descripcion)
+        f.addRow(_("Perito:"), self.perito)
+        f.addRow(_("Observaciones:"), self.notas)
 
     def data(self):
         if self.settings:
@@ -651,7 +652,7 @@ class ProgressPage(QWidget):
     def __init__(self):
         super().__init__()
         lay = QVBoxLayout(self)
-        self.phase = QLabel("Preparando…")
+        self.phase = QLabel(_("Preparando…"))
         f = self.phase.font()
         f.setBold(True)
         self.phase.setFont(f)
@@ -685,15 +686,14 @@ class ProgressPage(QWidget):
         el = max(0.001, time.time() - self._t0)
         speed = done / el
         eta = (total - done) / speed if speed > 0 and total else 0
-        self.detail.setText(f"{hsize(done)} de {hsize(total)} · {hsize(speed)}/s · "
-                            f"restante ≈ {int(eta // 3600):02d}:{int(eta % 3600 // 60):02d}:{int(eta % 60):02d}")
+        self.detail.setText(_("{v} de {v2} · {v3}/s · restante ≈ {v4:02d}:{v5:02d}:{v6:02d}").format(v=hsize(done), v2=hsize(total), v3=hsize(speed), v4=int(eta // 3600), v5=int(eta % 3600 // 60), v6=int(eta % 60)))
 
 
 # ======================================================================================
 # Copia forense bit a bit
 # ======================================================================================
 class ImagingDialog(QDialog):
-    TITLE = "Copia forense bit a bit (adquisición física)"
+    TITLE = _("Copia forense bit a bit (adquisición física)")
 
     def __init__(self, main, devices, preselect=None):
         super().__init__(main)
@@ -715,7 +715,7 @@ class ImagingDialog(QDialog):
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sc.setWidget(cfg)
         lay = QVBoxLayout(cfg)
-        g1 = QGroupBox("Origen (no se escribe en él)")
+        g1 = QGroupBox(_("Origen (no se escribe en él)"))
         f1 = QFormLayout(g1)
         self.src = QComboBox()
         self.src.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -724,65 +724,64 @@ class ImagingDialog(QDialog):
         for d in devices:
             disks.setdefault(d.get("disk") or d["path"], d)
         for disk, d in disks.items():
-            self.src.addItem(f"{d.get('kind', 'Unidad')}: {d.get('model') or d.get('label') or ''} — {disk} "
-                             f"(dispositivo completo)", disk)
+            self.src.addItem(_("{v}: {v2} — {disk} (dispositivo completo)").format(v=d.get('kind', 'Unidad'), v2=d.get('model') or d.get('label') or '', disk=disk), disk)
         for d in devices:
             if d["path"] != (d.get("disk") or d["path"]):
-                self.src.addItem(f"   Solo la partición {d['path']} «{d.get('label', '')}» {d.get('fstype', '')}", d["path"])
+                self.src.addItem(_("   Solo la partición {v} «{v2}» {v3}").format(v=d['path'], v2=d.get('label', ''), v3=d.get('fstype', '')), d["path"])
         if preselect:
             i = self.src.findData(preselect)
             if i >= 0:
                 self.src.setCurrentIndex(i)
-        f1.addRow("Dispositivo:", self.src)
+        f1.addRow(_("Dispositivo:"), self.src)
         self.src_info = QLabel()
         self.src_info.setWordWrap(True)
         self.src_info.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         f1.addRow(self.src_info)
-        self.unmount = QCheckBox("Desmontar el dispositivo antes de copiar (recomendado)")
-        self.unmount.setToolTip("Así ningún programa puede modificarlo mientras se copia")
+        self.unmount = QCheckBox(_("Desmontar el dispositivo antes de copiar (recomendado)"))
+        self.unmount.setToolTip(_("Así ningún programa puede modificarlo mientras se copia"))
         self.unmount.setChecked(True)
         f1.addRow(self.unmount)
         lay.addWidget(g1)
 
-        g2 = QGroupBox("Destino")
+        g2 = QGroupBox(_("Destino"))
         v2 = QVBoxLayout(g2)
         self.dest_group = QButtonGroup(self)
-        self.rb_file = QRadioButton("Archivo de imagen (.dd) en una carpeta (por ejemplo, en otro USB o disco)")
+        self.rb_file = QRadioButton(_("Archivo de imagen (.dd) en una carpeta (por ejemplo, en otro USB o disco)"))
         self.rb_file.setChecked(True)
-        self.rb_clone = QRadioButton("Clonar a otro dispositivo (¡se BORRA todo el destino!)")
-        self.rb_cd = QRadioButton("Grabar la imagen en CD/DVD")
+        self.rb_clone = QRadioButton(_("Clonar a otro dispositivo (¡se BORRA todo el destino!)"))
+        self.rb_cd = QRadioButton(_("Grabar la imagen en CD/DVD"))
         for i, rb in enumerate((self.rb_file, self.rb_clone, self.rb_cd)):
             self.dest_group.addButton(rb, i)
             v2.addWidget(rb)
         fr = QFormLayout()
         row = QHBoxLayout()
         self.dest_dir = QLineEdit(main.other_pane().path if main else os.path.expanduser("~"))
-        bd = QPushButton("Examinar…")
+        bd = QPushButton(_("Examinar…"))
         bd.clicked.connect(self._browse_dest)
         row.addWidget(self.dest_dir)
         row.addWidget(bd)
-        fr.addRow("Carpeta:", row)
+        fr.addRow(_("Carpeta:"), row)
         self.split = QComboBox()
-        for label, val in (("Sin dividir (un solo archivo)", 0), ("650 MB (CD)", 650 * 1024 ** 2),
-                           ("2 GB", 2 * 1024 ** 3), ("4 GB − 1 (máximo en FAT32)", 4 * 1024 ** 3 - 1),
-                           ("4.3 GB (DVD)", 4480 * 1024 ** 2)):
+        for label, val in ((_("Sin dividir (un solo archivo)"), 0), ("650 MB (CD)", 650 * 1024 ** 2),
+                           ("2 GB", 2 * 1024 ** 3), (_("4 GB − 1 (máximo en FAT32)"), 4 * 1024 ** 3 - 1),
+                           (_("4.3 GB (DVD)"), 4480 * 1024 ** 2)):
             self.split.addItem(label, val)
-        fr.addRow("Dividir la imagen en partes de:", self.split)
+        fr.addRow(_("Dividir la imagen en partes de:"), self.split)
         self.clone_dst = QComboBox()
         self.clone_dst.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.clone_dst.setMinimumContentsLength(25)
-        fr.addRow("Dispositivo de destino:", self.clone_dst)
+        fr.addRow(_("Dispositivo de destino:"), self.clone_dst)
         self.cd_dev = QComboBox()
         for p, m in optical_drives():
             self.cd_dev.addItem(f"{p} {m}", p)
-        fr.addRow("Grabadora:", self.cd_dev)
+        fr.addRow(_("Grabadora:"), self.cd_dev)
         v2.addLayout(fr)
         self.dest_note = QLabel()
         self.dest_note.setWordWrap(True)
         v2.addWidget(self.dest_note)
         lay.addWidget(g2)
 
-        g3 = QGroupBox("Hash y verificación")
+        g3 = QGroupBox(_("Hash y verificación"))
         h3 = QHBoxLayout(g3)
         self.algos = {}
         for a in ("md5", "sha1", "sha256"):
@@ -790,15 +789,15 @@ class ImagingDialog(QDialog):
             cb.setChecked(True)
             self.algos[a] = cb
             h3.addWidget(cb)
-        self.verify2 = QCheckBox("Segunda lectura del origen")
-        self.verify2.setToolTip("Vuelve a leer el origen al final para confirmar que su hash no cambió")
+        self.verify2 = QCheckBox(_("Segunda lectura del origen"))
+        self.verify2.setToolTip(_("Vuelve a leer el origen al final para confirmar que su hash no cambió"))
         h3.addWidget(self.verify2)
         h3.addStretch()
         lay.addWidget(g3)
 
         self.case = CaseBox(getattr(main, "perito", ""), getattr(main, "settings", None))
         lay.addWidget(self.case)
-        self.log_cb = QCheckBox("Registrar bitácora (log) de la operación")
+        self.log_cb = QCheckBox(_("Registrar bitácora (log) de la operación"))
         self.log_cb.setChecked(True)
         lay.addWidget(self.log_cb)
         lay.addStretch()
@@ -808,19 +807,19 @@ class ImagingDialog(QDialog):
         self.stack.addWidget(self.prog)
 
         bb = QHBoxLayout()
-        self.open_btn = QPushButton("Abrir carpeta del resultado")
+        self.open_btn = QPushButton(_("Abrir carpeta del resultado"))
         self.open_btn.hide()
         self.open_btn.clicked.connect(self._open_result)
-        self.acta_btn = QPushButton("Ver acta")
+        self.acta_btn = QPushButton(_("Ver acta"))
         self.acta_btn.hide()
         self.acta_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(self.acta)))
         bb.addWidget(self.open_btn)
         bb.addWidget(self.acta_btn)
         bb.addStretch()
-        self.start_btn = QPushButton("Iniciar copia forense")
+        self.start_btn = QPushButton(_("Iniciar copia forense"))
         self.start_btn.setDefault(True)
         self.start_btn.clicked.connect(self.start)
-        self.cancel_btn = QPushButton("Cerrar")
+        self.cancel_btn = QPushButton(_("Cerrar"))
         self.cancel_btn.clicked.connect(self._cancel_or_close)
         bb.addWidget(self.start_btn)
         bb.addWidget(self.cancel_btn)
@@ -832,7 +831,7 @@ class ImagingDialog(QDialog):
 
     # ---- interfaz
     def _browse_dest(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de destino", self.dest_dir.text())
+        d = QFileDialog.getExistingDirectory(self, _("Carpeta de destino"), self.dest_dir.text())
         if d:
             self.dest_dir.setText(d)
 
@@ -843,7 +842,7 @@ class ImagingDialog(QDialog):
         src = self._src()
         disk = next((d.get("disk") for d in self.devices if d["path"] == src or d.get("disk") == src), src)
         self.info = device_details(disk) if src else {}
-        self.src_info.setText(device_text(self.info) if src else "No hay unidades externas conectadas.")
+        self.src_info.setText(device_text(self.info) if src else _("No hay unidades externas conectadas."))
         self.clone_dst.clear()
         seen = set()
         for d in self.devices:
@@ -858,20 +857,20 @@ class ImagingDialog(QDialog):
         self.cd_dev.setEnabled(mode == 2)
         self.rb_cd.setEnabled(bool(optical_drives()) and bool(shutil.which("xorriso")))
         if not self.rb_cd.isEnabled():
-            self.rb_cd.setToolTip("Requiere una grabadora de CD/DVD y el programa xorriso (sudo apt install xorriso)")
-        notes = {0: "Se crea una carpeta con la imagen, sus hashes (.md5/.sha1/.sha256), el acta y la bitácora.",
-                 1: "Clonado: el dispositivo de destino debe ser igual o más grande que el origen. Todo su contenido "
-                    "se perderá. El hash del clon se calcula sobre los mismos bytes del origen.",
-                 2: "La imagen y sus documentos se preparan en una carpeta temporal y luego se graban en el disco; "
-                    "al terminar se verifica el disco grabado."}
-        self.dest_note.setText(f"<small>{notes[mode]}</small>")
+            self.rb_cd.setToolTip(_("Requiere una grabadora de CD/DVD y el programa xorriso (sudo apt install xorriso)"))
+        notes = {0: _("Se crea una carpeta con la imagen, sus hashes (.md5/.sha1/.sha256), el acta y la bitácora."),
+                 1: _("Clonado: el dispositivo de destino debe ser igual o más grande que el origen. Todo su contenido "
+                    "se perderá. El hash del clon se calcula sobre los mismos bytes del origen."),
+                 2: _("La imagen y sus documentos se preparan en una carpeta temporal y luego se graban en el disco; "
+                    "al terminar se verifica el disco grabado.")}
+        self.dest_note.setText(_("<small>{v}</small>").format(v=notes[mode]))
 
     def _open_result(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(self.out_dir))
 
     def _cancel_or_close(self):
         if self.worker and self.worker.isRunning():
-            if QMessageBox.question(self, self.TITLE, "¿Cancelar la copia forense en curso?") == QMessageBox.Yes:
+            if QMessageBox.question(self, self.TITLE, _("¿Cancelar la copia forense en curso?")) == QMessageBox.Yes:
                 self.worker.cancel()
             return
         if self.burn and self.burn.isRunning():
@@ -902,7 +901,7 @@ class ImagingDialog(QDialog):
             return
         algos = [a for a, cb in self.algos.items() if cb.isChecked()]
         if not algos:
-            QMessageBox.warning(self, self.TITLE, "Elija al menos un algoritmo de hash.")
+            QMessageBox.warning(self, self.TITLE, _("Elija al menos un algoritmo de hash."))
             return
         mode = self.dest_group.checkedId()
         size = self.info.get("tamano", 0) if src == self.info.get("ruta") else next(
@@ -913,20 +912,19 @@ class ImagingDialog(QDialog):
         if mode == 0:
             base = self.dest_dir.text().strip()
             if not os.path.isdir(base) or not os.access(base, os.W_OK):
-                QMessageBox.warning(self, self.TITLE, "La carpeta de destino no existe o no tiene permiso de escritura.")
+                QMessageBox.warning(self, self.TITLE, _("La carpeta de destino no existe o no tiene permiso de escritura."))
                 return
             for mp in src_mps:
                 if os.path.realpath(base).startswith(os.path.realpath(mp)):
-                    QMessageBox.warning(self, self.TITLE, "El destino no puede estar dentro del dispositivo de origen.")
+                    QMessageBox.warning(self, self.TITLE, _("El destino no puede estar dentro del dispositivo de origen."))
                     return
             free = shutil.disk_usage(base).free
             if size and free < size + 10 * 1024 ** 2:
-                QMessageBox.warning(self, self.TITLE, f"Espacio insuficiente en el destino: se necesitan "
-                                                      f"{hsize(size)} y hay {hsize(free)} libres.")
+                QMessageBox.warning(self, self.TITLE, _("Espacio insuficiente en el destino: se necesitan {v} y hay {v2} libres.").format(v=hsize(size), v2=hsize(free)))
                 return
             if self.main and self.main.protected(base):
-                if QMessageBox.question(self, self.TITLE, "La carpeta de destino está en una unidad o carpeta "
-                                        "PROTEGIDA (solo lectura).\n\n¿Usarla de todos modos como destino de la copia?"
+                if QMessageBox.question(self, self.TITLE, _("La carpeta de destino está en una unidad o carpeta "
+                                        "PROTEGIDA (solo lectura).\n\n¿Usarla de todos modos como destino de la copia?")
                                         ) != QMessageBox.Yes:
                     return
             fs = ""
@@ -936,54 +934,53 @@ class ImagingDialog(QDialog):
                 pass
             split = self.split.currentData()
             if fs in ("vfat", "msdos") and size >= 4 * 1024 ** 3 and (not split or split > 4 * 1024 ** 3 - 1):
-                QMessageBox.warning(self, self.TITLE, "El destino es FAT32, que no admite archivos de 4 GB o más.\n"
-                                                      "Elija «Dividir la imagen» en 2 GB o en 4 GB − 1.")
+                QMessageBox.warning(self, self.TITLE, _("El destino es FAT32, que no admite archivos de 4 GB o más.\n"
+                                                      "Elija «Dividir la imagen» en 2 GB o en 4 GB − 1."))
                 return
             self.out_dir = os.path.join(base, name)
             stage = self.out_dir
         elif mode == 1:
             dst = self.clone_dst.currentData()
             if not dst:
-                QMessageBox.warning(self, self.TITLE, "No hay otro dispositivo externo conectado para clonar.")
+                QMessageBox.warning(self, self.TITLE, _("No hay otro dispositivo externo conectado para clonar."))
                 return
             from PyQt5.QtWidgets import QInputDialog
-            t, ok = QInputDialog.getText(self, "Confirmar clonado",
-                                         f"Se BORRARÁ TODO el contenido de {dst} y se reemplazará con una copia "
-                                         f"bit a bit de {src}.\n\nEscriba BORRAR para confirmar:")
-            if not ok or t.strip().upper() != "BORRAR":
+            t, ok = QInputDialog.getText(self, _("Confirmar clonado"),
+                                         _("Se BORRARÁ TODO el contenido de {dst} y se reemplazará con una copia bit a bit de {src}.\n\nEscriba BORRAR para confirmar:").format(dst=dst, src=src))
+            if not ok or t.strip().upper() != _("BORRAR").upper():
                 return
-            base = QFileDialog.getExistingDirectory(self, "Carpeta donde guardar el acta y la bitácora del clonado",
+            base = QFileDialog.getExistingDirectory(self, _("Carpeta donde guardar el acta y la bitácora del clonado"),
                                                     os.path.expanduser("~"))
             if not base:
                 return
             self.out_dir = os.path.join(base, name)
             stage = self.out_dir
         else:
-            stage = os.path.join(os.path.expanduser("~/.cache/explorador-forense/grabacion"), name)
+            stage = os.path.join(os.path.expanduser("~/.cache/hf-file-explorer/grabacion"), name)
             self.out_dir = stage
             free = shutil.disk_usage(os.path.expanduser("~")).free
             if size and free < size + 50 * 1024 ** 2:
-                QMessageBox.warning(self, self.TITLE, "No hay espacio en su carpeta personal para preparar la grabación.")
+                QMessageBox.warning(self, self.TITLE, _("No hay espacio en su carpeta personal para preparar la grabación."))
                 return
         os.makedirs(stage, exist_ok=True)
         self.case_data, self.mode, self.src_path, self.algos_sel, self.size = case, mode, src, algos, size
         self.t0 = time.time()
         self.inicio = now_str()
-        self.estado_origen = "No montado"
+        self.estado_origen = _("No montado")
         if src_mps:
-            self.estado_origen = "Montado " + ("en solo lectura" if all(mounted_ro(m) for m in src_mps)
-                                               else "en lectura/escritura") + " en " + ", ".join(src_mps)
+            self.estado_origen = _("Montado ") + (_("en solo lectura") if all(mounted_ro(m) for m in src_mps)
+                                               else _("en lectura/escritura")) + " en " + ", ".join(src_mps)
         self.audit = None
         if self.log_cb.isChecked():
-            self.audit = AuditLog(stage, "Copia forense bit a bit", [
-                f"Expediente: {case['expediente']}", f"Indicio: {case['indicio']}", f"Descripción: {case['descripcion']}",
-                f"Perito: {case['perito']}"], nombre="bitacora.log")
-            self.audit.log("Datos del origen:\n" + device_text(self.info))
-            self.audit.log(f"Estado del origen al iniciar: {self.estado_origen}")
+            self.audit = AuditLog(stage, _("Copia forense bit a bit"), [
+                _("Expediente: {v}").format(v=case['expediente']), _("Indicio: {v}").format(v=case['indicio']), _("Descripción: {v}").format(v=case['descripcion']),
+                _("Perito: {v}").format(v=case['perito'])], nombre="bitacora.log")
+            self.audit.log(_("Datos del origen:\n") + device_text(self.info))
+            self.audit.log(_("Estado del origen al iniciar: {estado_origen}").format(estado_origen=self.estado_origen))
         self.stack.setCurrentIndex(1)
         self.start_btn.setEnabled(False)
-        self.cancel_btn.setText("Cancelar")
-        self.prog.add(f"Origen: {src}  ({hsize(size)})")
+        self.cancel_btn.setText(_("Cancelar"))
+        self.prog.add(_("Origen: {src}  ({v})").format(src=src, v=hsize(size)))
         # desmontar antes
         if src_mps and self.unmount.isChecked():
             parts = [p["ruta"] for p in self.info.get("particiones", []) if p.get("montaje")] or [src]
@@ -991,7 +988,7 @@ class ImagingDialog(QDialog):
                 parts = [src]
             for pth in parts:
                 r = subprocess.run(["udisksctl", "unmount", "-b", pth], capture_output=True, text=True)
-                msg = f"Desmontar {pth}: " + ("correcto" if r.returncode == 0 else (r.stderr.strip() or "error"))
+                msg = _("Desmontar {pth}: ").format(pth=pth) + ("correcto" if r.returncode == 0 else (r.stderr.strip() or "error"))
                 self.prog.add(msg)
                 if self.audit:
                     self.audit.log(msg)
@@ -1000,21 +997,20 @@ class ImagingDialog(QDialog):
         if mode == 1:
             args = ["clone", "--src", src, "--dst", self.clone_dst.currentData(), "--algos", ",".join(algos)]
             need_root = not (os.access(src, os.R_OK) and os.access(self.clone_dst.currentData(), os.W_OK))
-            dst_desc = f"Clon en el dispositivo {self.clone_dst.currentData()}"
+            dst_desc = _("Clon en el dispositivo {v}").format(v=self.clone_dst.currentData())
         else:
             img = os.path.join(stage, "imagen.dd")
             args = ["image", "--src", src, "--dst", img, "--algos", ",".join(algos),
                     "--split", str(self.split.currentData() or 0)]
             need_root = not os.access(src, os.R_OK)
-            dst_desc = f"Imagen RAW (.dd) en {stage}"
+            dst_desc = _("Imagen RAW (.dd) en {stage}").format(stage=stage)
         if self.verify2.isChecked():
             args.append("--verify")
         self.dst_desc = dst_desc
         if self.audit:
-            self.audit.log(f"Inicio de la copia bit a bit. Destino: {dst_desc}. Algoritmos: {', '.join(algos)}. "
-                           f"Privilegios de administrador: {'sí (pkexec)' if need_root else 'no'}")
+            self.audit.log(_("Inicio de la copia bit a bit. Destino: {dst_desc}. Algoritmos: {v}. Privilegios de administrador: {v2}").format(dst_desc=dst_desc, v=', '.join(algos), v2=_('sí (pkexec)') if need_root else 'no'))
         if need_root:
-            self.prog.add("Se pedirá su contraseña de administrador para leer el dispositivo.")
+            self.prog.add(_("Se pedirá su contraseña de administrador para leer el dispositivo."))
         self.worker = HelperWorker(args, need_root)
         self.worker.progress.connect(self.prog.update)
         self.worker.event.connect(self._event)
@@ -1031,18 +1027,18 @@ class ImagingDialog(QDialog):
         ok_copy = r["status"] == "DONE" and r["hash"] and all(r["hash"].get(a) == r["vhash"].get(a) for a in r["hash"])
         ok_src2 = (not r["src2"]) or all(r["hash"].get(a) == r["src2"].get(a) for a in r["hash"])
         if r["status"] == "CANCELLED":
-            verif = "CANCELADA por el usuario"
+            verif = _("CANCELADA por el usuario")
         elif r["status"] != "DONE":
-            verif = f"ERROR: {r['error']}"
+            verif = _("ERROR: {v}").format(v=r['error'])
         elif ok_copy and ok_src2:
-            verif = "CORRECTA: el hash de la copia coincide con el del origen" + \
-                    (" y con la segunda lectura del origen" if r["src2"] else "")
+            verif = _("CORRECTA: el hash de la copia coincide con el del origen") + \
+                    (_(" y con la segunda lectura del origen") if r["src2"] else "")
         else:
-            verif = "FALLIDA: los hashes NO coinciden"
+            verif = _("FALLIDA: los hashes NO coinciden")
         segs = []
         for s in r["segs"]:
             try:
-                segs.append(f"{os.path.basename(s)} — {os.path.getsize(s):,} bytes".replace(",", " "))
+                segs.append(_("{v} — {v2:,} bytes").format(v=os.path.basename(s), v2=os.path.getsize(s)).replace(",", " "))
             except OSError:
                 segs.append(s)
         if r["status"] == "DONE" and self.mode != 1:
@@ -1056,56 +1052,54 @@ class ImagingDialog(QDialog):
                                 f"# cat imagen.dd.0* | {a}sum\n{r['hash'][a]}  imagen.dd (segmentos .001 a "
                                 f".{len(r['segs']):03d})\n")
         if self.audit:
-            self.audit.log(f"Resultado: {verif}. Duración: {datetime.timedelta(seconds=int(dur))}. "
-                           f"Bloques ilegibles: {len(r['bad'])}")
-        acta = {"caso": self.case_data, "operacion": "Copia forense bit a bit (adquisición física)",
-                "metodo": ("Clonado sector por sector a otro dispositivo" if self.mode == 1 else
-                           "Imagen RAW (.dd) sector por sector" + (", dividida en segmentos" if len(segs) > 1 else "")),
+            self.audit.log(_("Resultado: {verif}. Duración: {v}. Bloques ilegibles: {n}").format(verif=verif, v=datetime.timedelta(seconds=int(dur)), n=len(r['bad'])))
+        acta = {"caso": self.case_data, "operacion": _("Copia forense bit a bit (adquisición física)"),
+                "metodo": (_("Clonado sector por sector a otro dispositivo") if self.mode == 1 else
+                           _("Imagen RAW (.dd) sector por sector") + (_(", dividida en segmentos") if len(segs) > 1 else "")),
                 "inicio": self.inicio, "fin": now_str(), "duracion": str(datetime.timedelta(seconds=int(dur))),
-                "herramienta": getattr(self.main, "tool_name", "Explorador Forense"),
+                "herramienta": getattr(self.main, "tool_name", "HF File Explorer"),
                 "dispositivo": self.info, "origen": self.src_path, "estado_origen": self.estado_origen,
                 "destino": self.dst_desc, "segmentos": segs, "hash_origen": r["hash"], "hash_copia": r["vhash"],
                 "bytes_copiados": r.get("total"),
                 "hash_origen2": r["src2"], "verificacion": verif,
                 "bloques_malos": (f"{len(r['bad'])}: " + ", ".join(f"{o} ({n} B)" for o, n in r["bad"][:50])
-                                  if r["bad"] else "Ninguno"),
-                "bitacora": "bitacora.log (con su SHA-256 en bitacora.log.sha256)" if self.audit else "No se registró"}
+                                  if r["bad"] else _("Ninguno")),
+                "bitacora": _("bitacora.log (con su SHA-256 en bitacora.log.sha256)") if self.audit else _("No se registró")}
         if self.audit:
-            self.audit.close("Fin de la copia forense")
+            self.audit.close(_("Fin de la copia forense"))
         hp, tp = write_acta(self.out_dir, acta)
         self.acta = hp
         seal_documents(self.out_dir, [hp, tp] + ([self.audit.path] if self.audit else []) +
                        [os.path.join(self.out_dir, f"imagen.dd.{a}") for a in self.algos_sel])
         color = "#1e8e3e" if verif.startswith("CORRECTA") else "#c0392b"
-        lines = [f"<b style='color:{color}'>{html.escape(verif)}</b>"]
+        lines = [_("<b style='color:{color}'>{v}</b>").format(color=color, v=html.escape(verif))]
         for a in self.algos_sel:
             if r["hash"].get(a):
                 lines.append(f"{ALGO_TITLE[a]}: <tt>{r['hash'][a]}</tt>")
         if r["bad"]:
-            lines.append(f"<span style='color:#d35400'>⚠ {len(r['bad'])} bloque(s) ilegible(s), rellenados con ceros "
-                         f"(detalle en el acta).</span>")
-        lines.append(f"Resultado en: {html.escape(self.out_dir)}")
+            lines.append(_("<span style='color:#d35400'>⚠ {n} bloque(s) ilegible(s), rellenados con ceros (detalle en el acta).</span>").format(n=len(r['bad'])))
+        lines.append(_("Resultado en: {v}").format(v=html.escape(self.out_dir)))
         self.prog.result.setText("<br>".join(lines))
-        self.prog.phase.setText("Terminado" if r["status"] == "DONE" else "Detenido")
-        self.cancel_btn.setText("Cerrar")
+        self.prog.phase.setText(_("Terminado") if r["status"] == "DONE" else _("Detenido"))
+        self.cancel_btn.setText(_("Cerrar"))
         self.open_btn.show()
         self.acta_btn.show()
         if self.main and hasattr(self.main, "audit"):
-            self.main.audit(f"Copia forense de {self.src_path}: {verif}. Resultado en {self.out_dir}")
+            self.main.audit(_("Copia forense de {src_path}: {verif}. Resultado en {out_dir}").format(src_path=self.src_path, verif=verif, out_dir=self.out_dir))
         if hasattr(self.main, "imaging_disks"):
             self.main.imaging_disks.discard(self.info.get("ruta"))
         if r["status"] == "DONE" and self.mode == 2:
             self.burn = BurnWorker(self.out_dir, self.cd_dev.currentData(), safe_name(self.case_data["indicio"] or "EVIDENCIA"))
             self.burn.event.connect(self.prog.add)
             self.burn.finished_ok.connect(self._burn_done)
-            self.prog.phase.setText("Grabando en CD/DVD…")
+            self.prog.phase.setText(_("Grabando en CD/DVD…"))
             self.cancel_btn.setEnabled(False)
             self.burn.start()
 
     def _burn_done(self, ok, msg):
         self.cancel_btn.setEnabled(True)
         self.prog.add(msg)
-        self.prog.phase.setText("Grabación terminada" if ok else "Error al grabar")
+        self.prog.phase.setText(_("Grabación terminada") if ok else _("Error al grabar"))
         self.prog.result.setText(self.prog.result.text() + f"<br><b>{'✔' if ok else '✘'} {html.escape(msg)}</b>")
 
 
@@ -1113,7 +1107,7 @@ class ImagingDialog(QDialog):
 # Extracción forense lógica
 # ======================================================================================
 class ExtractionDialog(QDialog):
-    TITLE = "Extracción forense (adquisición lógica de archivos)"
+    TITLE = _("Extracción forense (adquisición lógica de archivos)")
 
     def __init__(self, main, source, device=None):
         super().__init__(main)
@@ -1133,34 +1127,34 @@ class ExtractionDialog(QDialog):
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sc.setWidget(cfg)
         lay = QVBoxLayout(cfg)
-        g1 = QGroupBox("Origen")
+        g1 = QGroupBox(_("Origen"))
         f1 = QFormLayout(g1)
         row = QHBoxLayout()
         self.src = QLineEdit(source)
-        b = QPushButton("Examinar…")
+        b = QPushButton(_("Examinar…"))
         b.clicked.connect(lambda: self._browse(self.src))
         row.addWidget(self.src)
         row.addWidget(b)
-        f1.addRow("Carpeta o unidad:", row)
-        self.hidden = QCheckBox("Incluir archivos y carpetas ocultos")
+        f1.addRow(_("Carpeta o unidad:"), row)
+        self.hidden = QCheckBox(_("Incluir archivos y carpetas ocultos"))
         self.hidden.setChecked(True)
         f1.addRow(self.hidden)
         self.src_note = QLabel()
         self.src_note.setWordWrap(True)
         f1.addRow(self.src_note)
         lay.addWidget(g1)
-        g2 = QGroupBox("Destino")
+        g2 = QGroupBox(_("Destino"))
         v2 = QVBoxLayout(g2)
-        self.rb_dir = QRadioButton("Carpeta (por ejemplo, en otro USB o disco externo)")
+        self.rb_dir = QRadioButton(_("Carpeta (por ejemplo, en otro USB o disco externo)"))
         self.rb_dir.setChecked(True)
-        self.rb_cd = QRadioButton("Grabar en CD/DVD")
+        self.rb_cd = QRadioButton(_("Grabar en CD/DVD"))
         self.dgroup = QButtonGroup(self)
         self.dgroup.addButton(self.rb_dir, 0)
         self.dgroup.addButton(self.rb_cd, 1)
         v2.addWidget(self.rb_dir)
         row = QHBoxLayout()
         self.dst = QLineEdit(main.other_pane().path if main else os.path.expanduser("~"))
-        b2 = QPushButton("Examinar…")
+        b2 = QPushButton(_("Examinar…"))
         b2.clicked.connect(lambda: self._browse(self.dst))
         row.addWidget(self.dst)
         row.addWidget(b2)
@@ -1174,9 +1168,9 @@ class ExtractionDialog(QDialog):
         self.rb_cd.setEnabled(ok_cd)
         self.cd_dev.setEnabled(ok_cd)
         if not ok_cd:
-            self.rb_cd.setToolTip("Requiere una grabadora de CD/DVD y el programa xorriso (sudo apt install xorriso)")
+            self.rb_cd.setToolTip(_("Requiere una grabadora de CD/DVD y el programa xorriso (sudo apt install xorriso)"))
         lay.addWidget(g2)
-        g3 = QGroupBox("Hash y verificación")
+        g3 = QGroupBox(_("Hash y verificación"))
         h3 = QHBoxLayout(g3)
         self.algos = {}
         for a, on in (("md5", True), ("sha1", False), ("sha256", True)):
@@ -1184,15 +1178,15 @@ class ExtractionDialog(QDialog):
             cb.setChecked(on)
             self.algos[a] = cb
             h3.addWidget(cb)
-        self.verify = QCheckBox("Verificar cada archivo copiado")
-        self.verify.setToolTip("Relee cada copia y compara su hash con el del original")
+        self.verify = QCheckBox(_("Verificar cada archivo copiado"))
+        self.verify.setToolTip(_("Relee cada copia y compara su hash con el del original"))
         self.verify.setChecked(True)
         h3.addWidget(self.verify)
         h3.addStretch()
         lay.addWidget(g3)
         self.case = CaseBox(getattr(main, "perito", ""), getattr(main, "settings", None))
         lay.addWidget(self.case)
-        self.log_cb = QCheckBox("Registrar bitácora (log) de la operación")
+        self.log_cb = QCheckBox(_("Registrar bitácora (log) de la operación"))
         self.log_cb.setChecked(True)
         lay.addWidget(self.log_cb)
         lay.addStretch()
@@ -1200,19 +1194,19 @@ class ExtractionDialog(QDialog):
         self.prog = ProgressPage()
         self.stack.addWidget(self.prog)
         bb = QHBoxLayout()
-        self.open_btn = QPushButton("Abrir carpeta del resultado")
+        self.open_btn = QPushButton(_("Abrir carpeta del resultado"))
         self.open_btn.hide()
         self.open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(self.out_dir)))
-        self.acta_btn = QPushButton("Ver acta")
+        self.acta_btn = QPushButton(_("Ver acta"))
         self.acta_btn.hide()
         self.acta_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(self.acta)))
         bb.addWidget(self.open_btn)
         bb.addWidget(self.acta_btn)
         bb.addStretch()
-        self.start_btn = QPushButton("Iniciar extracción forense")
+        self.start_btn = QPushButton(_("Iniciar extracción forense"))
         self.start_btn.setDefault(True)
         self.start_btn.clicked.connect(self.start)
-        self.cancel_btn = QPushButton("Cerrar")
+        self.cancel_btn = QPushButton(_("Cerrar"))
         self.cancel_btn.clicked.connect(self._cancel_or_close)
         bb.addWidget(self.start_btn)
         bb.addWidget(self.cancel_btn)
@@ -1221,7 +1215,7 @@ class ExtractionDialog(QDialog):
         self._note()
 
     def _browse(self, edit):
-        d = QFileDialog.getExistingDirectory(self, "Seleccione una carpeta", edit.text())
+        d = QFileDialog.getExistingDirectory(self, _("Seleccione una carpeta"), edit.text())
         if d:
             edit.setText(d)
 
@@ -1230,13 +1224,13 @@ class ExtractionDialog(QDialog):
         if os.path.isdir(s):
             ro = mounted_ro(s)
             prot = self.main.protected(s) if self.main else False
-            self.src_note.setText("<small>" + ("Montada en solo lectura a nivel sistema. " if ro else "") +
-                                  ("Protegida en la aplicación (🔒). " if prot else "") +
-                                  "La lectura usa O_NOATIME cuando el sistema lo permite.</small>")
+            self.src_note.setText("<small>" + (_("Montada en solo lectura a nivel sistema. ") if ro else "") +
+                                  (_("Protegida en la aplicación (🔒). ") if prot else "") +
+                                  _("La lectura usa O_NOATIME cuando el sistema lo permite.</small>"))
 
     def _cancel_or_close(self):
         if self.worker and self.worker.isRunning():
-            if QMessageBox.question(self, self.TITLE, "¿Cancelar la extracción en curso?") == QMessageBox.Yes:
+            if QMessageBox.question(self, self.TITLE, _("¿Cancelar la extracción en curso?")) == QMessageBox.Yes:
                 self.worker.cancel()
             return
         if self.burn and self.burn.isRunning():
@@ -1259,50 +1253,50 @@ class ExtractionDialog(QDialog):
     def start(self):
         src = self.src.text().strip()
         if not os.path.isdir(src):
-            QMessageBox.warning(self, self.TITLE, "La carpeta de origen no existe.")
+            QMessageBox.warning(self, self.TITLE, _("La carpeta de origen no existe."))
             return
         algos = [a for a, cb in self.algos.items() if cb.isChecked()]
         if not algos:
-            QMessageBox.warning(self, self.TITLE, "Elija al menos un algoritmo de hash.")
+            QMessageBox.warning(self, self.TITLE, _("Elija al menos un algoritmo de hash."))
             return
         case = self.case.data()
         name = self.case.folder_name("EXTRACCION_FORENSE")
         self.burn_mode = self.dgroup.checkedId() == 1
         if self.burn_mode:
-            base = os.path.expanduser("~/.cache/explorador-forense/grabacion")
+            base = os.path.expanduser("~/.cache/hf-file-explorer/grabacion")
             os.makedirs(base, exist_ok=True)
         else:
             base = self.dst.text().strip()
             if not os.path.isdir(base) or not os.access(base, os.W_OK):
-                QMessageBox.warning(self, self.TITLE, "La carpeta de destino no existe o no tiene permiso de escritura.")
+                QMessageBox.warning(self, self.TITLE, _("La carpeta de destino no existe o no tiene permiso de escritura."))
                 return
             if os.path.realpath(base).startswith(os.path.realpath(src).rstrip("/") + "/") or \
                     os.path.realpath(base) == os.path.realpath(src):
-                QMessageBox.warning(self, self.TITLE, "El destino no puede estar dentro del origen.")
+                QMessageBox.warning(self, self.TITLE, _("El destino no puede estar dentro del origen."))
                 return
             if self.main and self.main.protected(base):
-                if QMessageBox.question(self, self.TITLE, "La carpeta de destino está PROTEGIDA (solo lectura).\n\n"
-                                                          "¿Usarla de todos modos como destino?") != QMessageBox.Yes:
+                if QMessageBox.question(self, self.TITLE, _("La carpeta de destino está PROTEGIDA (solo lectura).\n\n"
+                                                          "¿Usarla de todos modos como destino?")) != QMessageBox.Yes:
                     return
         self.out_dir = os.path.join(base, name)
         os.makedirs(self.out_dir, exist_ok=True)
         self.case_data, self.src_path, self.algos_sel = case, src, algos
         self.t0, self.inicio = time.time(), now_str()
-        self.estado_origen = ("Montado en solo lectura" if mounted_ro(src) else "Carpeta en lectura/escritura") + \
-            (" · protegido en la aplicación" if (self.main and self.main.protected(src)) else "")
+        self.estado_origen = (_("Montado en solo lectura") if mounted_ro(src) else _("Carpeta en lectura/escritura")) + \
+            (_(" · protegido en la aplicación") if (self.main and self.main.protected(src)) else "")
         if self.log_cb.isChecked():
-            self.audit = AuditLog(self.out_dir, "Extracción forense lógica", [
-                f"Expediente: {case['expediente']}", f"Indicio: {case['indicio']}",
-                f"Descripción: {case['descripcion']}", f"Perito: {case['perito']}"], nombre="bitacora.log")
+            self.audit = AuditLog(self.out_dir, _("Extracción forense lógica"), [
+                _("Expediente: {v}").format(v=case['expediente']), _("Indicio: {v}").format(v=case['indicio']),
+                _("Descripción: {v}").format(v=case['descripcion']), _("Perito: {v}").format(v=case['perito'])], nombre="bitacora.log")
             if self.device:
-                self.audit.log("Datos del dispositivo:\n" + device_text(self.device))
-            self.audit.log(f"Origen: {src} ({self.estado_origen}). Destino: {self.out_dir}. Algoritmos: {', '.join(algos)}")
+                self.audit.log(_("Datos del dispositivo:\n") + device_text(self.device))
+            self.audit.log(_("Origen: {src} ({estado_origen}). Destino: {out_dir}. Algoritmos: {v}").format(src=src, estado_origen=self.estado_origen, out_dir=self.out_dir, v=', '.join(algos)))
         self.stack.setCurrentIndex(1)
         self.start_btn.setEnabled(False)
-        self.cancel_btn.setText("Cancelar")
+        self.cancel_btn.setText(_("Cancelar"))
         self.worker = ExtractWorker(src, os.path.join(self.out_dir, "contenido"), algos, self.hidden.isChecked(),
                                     self.verify.isChecked())
-        self.worker.progress.connect(lambda d, t, cur: (self.prog.update("Copiando y calculando hashes", d, t),
+        self.worker.progress.connect(lambda d, t, cur: (self.prog.update(_("Copiando y calculando hashes"), d, t),
                                                         self.prog.detail.setText(self.prog.detail.text() + (f"\n{cur}" if cur else ""))))
         self.worker.event.connect(self._event)
         self.worker.finished_ok.connect(self._done)
@@ -1321,8 +1315,8 @@ class ExtractionDialog(QDialog):
                ["verificacion", "error"]
         with open(man, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
-            w.writerow(["Ruta relativa", "Tipo", "Tamaño (bytes)", "Modificado", "Último acceso", "Cambio (ctime)",
-                        "Permisos"] + [ALGO_TITLE[a] for a in self.algos_sel] + ["Verificación", "Error"])
+            w.writerow([_("Ruta relativa"), _("Tipo"), _("Tamaño (bytes)"), _("Modificado"), _("Último acceso"), _("Cambio (ctime)"),
+                        _("Permisos")] + [ALGO_TITLE[a] for a in self.algos_sel] + [_("Verificación"), _("Error")])
             for row in rows:
                 w.writerow([row.get(c, "") for c in cols])
         sums = []
@@ -1334,56 +1328,52 @@ class ExtractionDialog(QDialog):
                         f.write(f"{row[a]}  {row['ruta']}\n")
             sums.append(p)
         man_hash = sha256_of(man)
-        bad = [row for row in rows if row.get("verificacion") == "NO COINCIDE"]
+        bad = [row for row in rows if row.get("verificacion") == _("NO COINCIDE")]
         if r["cancelled"]:
-            verif = "CANCELADA por el usuario (la copia está incompleta)"
+            verif = _("CANCELADA por el usuario (la copia está incompleta)")
         elif bad or errors:
-            verif = f"CON OBSERVACIONES: {len(bad)} archivo(s) con hash distinto, {len(errors)} error(es)"
+            verif = _("CON OBSERVACIONES: {n} archivo(s) con hash distinto, {n2} error(es)").format(n=len(bad), n2=len(errors))
         else:
-            verif = ("CORRECTA: todos los archivos copiados coinciden con su hash de origen" if self.verify.isChecked()
-                     else "Copia terminada (sin verificación de la copia)")
+            verif = (_("CORRECTA: todos los archivos copiados coinciden con su hash de origen") if self.verify.isChecked()
+                     else _("Copia terminada (sin verificación de la copia)"))
         if self.audit:
-            self.audit.log(f"Resultado: {verif}. Archivos: {r['files']}. Bytes: {r['bytes']}. "
-                           f"SHA-256 del manifiesto: {man_hash}")
+            self.audit.log(_("Resultado: {verif}. Archivos: {v}. Bytes: {v2}. SHA-256 del manifiesto: {man_hash}").format(verif=verif, v=r['files'], v2=r['bytes'], man_hash=man_hash))
             for e in errors[:200]:
-                self.audit.log(f"Error: {e}")
-            self.audit.close("Fin de la extracción forense")
-        acta = {"caso": self.case_data, "operacion": "Extracción forense (adquisición lógica)",
-                "metodo": "Copia de archivos con conservación de fechas y permisos; hash de cada archivo durante la lectura" +
-                          ("; verificación releyendo cada copia" if self.verify.isChecked() else ""),
+                self.audit.log(_("Error: {e}").format(e=e))
+            self.audit.close(_("Fin de la extracción forense"))
+        acta = {"caso": self.case_data, "operacion": _("Extracción forense (adquisición lógica)"),
+                "metodo": _("Copia de archivos con conservación de fechas y permisos; hash de cada archivo durante la lectura") +
+                          (_("; verificación releyendo cada copia") if self.verify.isChecked() else ""),
                 "inicio": self.inicio, "fin": now_str(), "duracion": str(datetime.timedelta(seconds=int(dur))),
-                "herramienta": getattr(self.main, "tool_name", "Explorador Forense"),
+                "herramienta": getattr(self.main, "tool_name", "HF File Explorer"),
                 "dispositivo": self.device or {"ruta": self.src_path}, "origen": self.src_path,
                 "estado_origen": self.estado_origen,
                 "destino": ("CD/DVD " + str(self.cd_dev.currentData())) if self.burn_mode else os.path.join(self.out_dir, "contenido"),
                 "archivos": r["files"], "carpetas": r["dirs"], "bytes": r["bytes"], "hash_manifiesto": man_hash,
                 "verificacion": verif, "errores_txt": "; ".join(errors[:30]) + (" …" if len(errors) > 30 else ""),
-                "bitacora": "bitacora.log (con su SHA-256 en bitacora.log.sha256)" if self.audit else "No se registró"}
+                "bitacora": _("bitacora.log (con su SHA-256 en bitacora.log.sha256)") if self.audit else _("No se registró")}
         hp, tp = write_acta(self.out_dir, acta)
         self.acta = hp
         seal_documents(self.out_dir, [hp, tp, man] + sums + ([self.audit.path] if self.audit else []))
         color = "#1e8e3e" if verif.startswith("CORRECTA") else "#c0392b"
         self.prog.result.setText(
-            f"<b style='color:{color}'>{html.escape(verif)}</b><br>{r['files']} archivos · {hsize(r['bytes'])} · "
-            f"duración {datetime.timedelta(seconds=int(dur))}<br>Manifiesto: manifiesto_hashes.csv · "
-            f"verificable con <tt>cd contenido && sha256sum -c ../hashes.sha256</tt><br>"
-            f"Resultado en: {html.escape(self.out_dir)}")
-        self.prog.phase.setText("Terminado")
-        self.cancel_btn.setText("Cerrar")
+            _("<b style='color:{color}'>{v}</b><br>{v2} archivos · {v3} · duración {v4}<br>Manifiesto: manifiesto_hashes.csv · verificable con <tt>cd contenido && sha256sum -c ../hashes.sha256</tt><br>Resultado en: {v5}").format(color=color, v=html.escape(verif), v2=r['files'], v3=hsize(r['bytes']), v4=datetime.timedelta(seconds=int(dur)), v5=html.escape(self.out_dir)))
+        self.prog.phase.setText(_("Terminado"))
+        self.cancel_btn.setText(_("Cerrar"))
         self.open_btn.show()
         self.acta_btn.show()
         if self.main and hasattr(self.main, "audit"):
-            self.main.audit(f"Extracción forense de {self.src_path}: {verif}. Resultado en {self.out_dir}")
+            self.main.audit(_("Extracción forense de {src_path}: {verif}. Resultado en {out_dir}").format(src_path=self.src_path, verif=verif, out_dir=self.out_dir))
         if self.burn_mode and not r["cancelled"]:
             self.burn = BurnWorker(self.out_dir, self.cd_dev.currentData(), safe_name(self.case_data["indicio"] or "EXTRACCION"))
             self.burn.event.connect(self.prog.add)
             self.burn.finished_ok.connect(self._burn_done)
-            self.prog.phase.setText("Grabando en CD/DVD…")
+            self.prog.phase.setText(_("Grabando en CD/DVD…"))
             self.cancel_btn.setEnabled(False)
             self.burn.start()
 
     def _burn_done(self, ok, msg):
         self.cancel_btn.setEnabled(True)
         self.prog.add(msg)
-        self.prog.phase.setText("Grabación terminada" if ok else "Error al grabar")
+        self.prog.phase.setText(_("Grabación terminada") if ok else _("Error al grabar"))
         self.prog.result.setText(self.prog.result.text() + f"<br><b>{'✔' if ok else '✘'} {html.escape(msg)}</b>")

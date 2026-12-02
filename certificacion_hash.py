@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
 """
-Certificación Digital Hash — ventana integrada en Explorador Forense (Qt).
+Certificación Digital Hash — ventana integrada en HF File Explorer (Qt).
 
 Usa el mismo núcleo que la aplicación independiente «Certificación Digital Hash»
 (certificacion_core.py): mismos algoritmos, columnas, detección de idénticos,
@@ -11,6 +11,8 @@ versión de ejecutables y formatos de exportación, y el mismo archivo de config
 Autor: M.C. Héctor Fuentes Estolano.
 """
 import os
+
+from i18n import _
 import threading
 import subprocess
 import urllib.parse
@@ -33,8 +35,8 @@ ODD_LIGHT, ODD_DARK = QColor("#EEEEEE"), QColor("#3A3A3A")
 TEXT_ON_COLOR = QColor("#000000")
 ERROR_COLOR = QColor("#C00000")
 
-SAVE_DESC = {"text": "Archivo de texto", "tab": "Texto delimitado por tabuladores", "tabular": "Tabla de texto",
-             "html": "HTML horizontal", "verhtml": "HTML vertical", "xml": "XML", "csv": "Delimitado por comas (CSV)"}
+SAVE_DESC = {"text": _("Archivo de texto"), "tab": _("Texto delimitado por tabuladores"), "tabular": _("Tabla de texto"),
+             "html": _("HTML horizontal"), "verhtml": _("HTML vertical"), "xml": "XML", "csv": _("Delimitado por comas (CSV)")}
 
 
 def _is_dark():
@@ -231,18 +233,18 @@ class HashThread(QThread):
 class FolderDialog(QDialog):
     def __init__(self, parent, opts, start):
         super().__init__(parent)
-        self.setWindowTitle("Agregar carpeta")
+        self.setWindowTitle(_("Agregar carpeta"))
         self.setMinimumWidth(560)
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Carpeta a analizar:"))
+        lay.addWidget(QLabel(_("Carpeta a analizar:")))
         row = QHBoxLayout()
         self.edit = QLineEdit(start)
-        b = QPushButton("Examinar…")
+        b = QPushButton(_("Examinar…"))
         b.clicked.connect(self._browse)
         row.addWidget(self.edit)
         row.addWidget(b)
         lay.addLayout(row)
-        self.sub = QCheckBox("Agregar los archivos de las subcarpetas")
+        self.sub = QCheckBox(_("Agregar los archivos de las subcarpetas"))
         self.sub.setChecked(opts.add_subfolders)
         lay.addWidget(self.sub)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -251,7 +253,7 @@ class FolderDialog(QDialog):
         lay.addWidget(bb)
 
     def _browse(self):
-        d = QFileDialog.getExistingDirectory(self, "Seleccione una carpeta", self.edit.text())
+        d = QFileDialog.getExistingDirectory(self, _("Seleccione una carpeta"), self.edit.text())
         if d:
             self.edit.setText(d)
 
@@ -259,19 +261,19 @@ class FolderDialog(QDialog):
 class WildcardDialog(QDialog):
     def __init__(self, parent, opts, start):
         super().__init__(parent)
-        self.setWindowTitle("Agregar por comodín")
+        self.setWindowTitle(_("Agregar por comodín"))
         self.setMinimumWidth(560)
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Escriba un comodín con ruta completa, por ejemplo: /home/usuario/*.jpg"))
+        lay.addWidget(QLabel(_("Escriba un comodín con ruta completa, por ejemplo: /home/usuario/*.jpg")))
         self.edit = QLineEdit(opts.wildcard or os.path.join(start, "*"))
         lay.addWidget(self.edit)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Profundidad de subcarpetas:"))
+        row.addWidget(QLabel(_("Profundidad de subcarpetas:")))
         self.combo = QComboBox()
-        self.combo.addItem("No analizar subcarpetas", 0)
+        self.combo.addItem(_("No analizar subcarpetas"), 0)
         for i in range(1, 11):
             self.combo.addItem(str(i), i)
-        self.combo.addItem("Infinita", -1)
+        self.combo.addItem(_("Infinita"), -1)
         idx = self.combo.findData(opts.wildcard_depth)
         self.combo.setCurrentIndex(idx if idx >= 0 else 0)
         row.addWidget(self.combo)
@@ -289,12 +291,12 @@ class WildcardDialog(QDialog):
 class ProcessDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Seleccionar proceso")
+        self.setWindowTitle(_("Seleccionar proceso"))
         self.resize(760, 520)
         lay = QVBoxLayout(self)
         procs = core.list_processes()
         self.t = QTableWidget(len(procs), 3)
-        self.t.setHorizontalHeaderLabels(["ID de proceso", "Nombre de proceso", "Ruta de proceso"])
+        self.t.setHorizontalHeaderLabels([_("ID de proceso"), _("Nombre de proceso"), _("Ruta de proceso")])
         self.t.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.t.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.t.verticalHeader().hide()
@@ -303,13 +305,13 @@ class ProcessDialog(QDialog):
             it.setData(Qt.DisplayRole, pid)
             self.t.setItem(i, 0, it)
             self.t.setItem(i, 1, QTableWidgetItem(name))
-            self.t.setItem(i, 2, QTableWidgetItem(exe or "(no accesible)"))
+            self.t.setItem(i, 2, QTableWidgetItem(exe or _("(no accesible)")))
         self.t.setSortingEnabled(True)
         self.t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.t.doubleClicked.connect(self.accept)
         lay.addWidget(self.t)
         if os.geteuid() != 0:
-            lay.addWidget(QLabel("Nota: sin privilegios de administrador solo se pueden leer los procesos propios."))
+            lay.addWidget(QLabel(_("Nota: sin privilegios de administrador solo se pueden leer los procesos propios.")))
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
@@ -323,11 +325,11 @@ class ProcessDialog(QDialog):
 class ColumnsDialog(QDialog):
     def __init__(self, parent, order, visible, widths):
         super().__init__(parent)
-        self.setWindowTitle("Elegir columnas")
+        self.setWindowTitle(_("Elegir columnas"))
         self.resize(460, 540)
         self.widths = dict(widths)
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Marque las columnas visibles y ordénelas con Subir/Bajar:"))
+        lay.addWidget(QLabel(_("Marque las columnas visibles y ordénelas con Subir/Bajar:")))
         row = QHBoxLayout()
         self.lst = QListWidget()
         for k in order:
@@ -338,13 +340,13 @@ class ColumnsDialog(QDialog):
             self.lst.addItem(it)
         row.addWidget(self.lst, 1)
         col = QVBoxLayout()
-        for text, slot in (("Subir", lambda: self._move(-1)), ("Bajar", lambda: self._move(1)),
-                           ("Mostrar", lambda: self._set(True)), ("Ocultar", lambda: self._set(False)),
-                           ("Predeterminado", self._default)):
+        for text, slot in ((_("Subir"), lambda: self._move(-1)), (_("Bajar"), lambda: self._move(1)),
+                           (_("Mostrar"), lambda: self._set(True)), (_("Ocultar"), lambda: self._set(False)),
+                           (_("Predeterminado"), self._default)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             col.addWidget(b)
-        col.addWidget(QLabel("Ancho:"))
+        col.addWidget(QLabel(_("Ancho:")))
         self.w = QSpinBox()
         self.w.setRange(10, 2000)
         self.w.valueChanged.connect(self._width_changed)
@@ -410,7 +412,7 @@ class ColumnsDialog(QDialog):
 class PropertiesDialog(QDialog):
     def __init__(self, parent, rec, opts):
         super().__init__(parent)
-        self.setWindowTitle("Propiedades")
+        self.setWindowTitle(_("Propiedades"))
         self.resize(760, 640)
         outer = QVBoxLayout(self)
         sc = QScrollArea()
@@ -434,23 +436,23 @@ class PropertiesDialog(QDialog):
 class FindDialog(QDialog):
     def __init__(self, parent, on_find):
         super().__init__(parent)
-        self.setWindowTitle("Buscar")
+        self.setWindowTitle(_("Buscar"))
         self.on_find = on_find
         lay = QVBoxLayout(self)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Buscar:"))
+        row.addWidget(QLabel(_("Buscar:")))
         self.edit = QLineEdit()
         self.edit.returnPressed.connect(lambda: self.on_find(self.edit.text(), self.case.isChecked(), True))
         row.addWidget(self.edit)
         lay.addLayout(row)
-        self.case = QCheckBox("Coincidir mayúsculas y minúsculas")
+        self.case = QCheckBox(_("Coincidir mayúsculas y minúsculas"))
         lay.addWidget(self.case)
         b = QHBoxLayout()
-        for text, fwd in (("Buscar siguiente", True), ("Buscar anterior", False)):
+        for text, fwd in ((_("Buscar siguiente"), True), (_("Buscar anterior"), False)):
             btn = QPushButton(text)
             btn.clicked.connect(lambda _, f=fwd: self.on_find(self.edit.text(), self.case.isChecked(), f))
             b.addWidget(btn)
-        c = QPushButton("Cerrar")
+        c = QPushButton(_("Cerrar"))
         c.clicked.connect(self.close)
         b.addWidget(c)
         lay.addLayout(b)
@@ -460,7 +462,7 @@ class FindDialog(QDialog):
 # Ventana principal de Certificación Digital Hash
 # ======================================================================================
 class CertificacionHashWindow(QMainWindow):
-    TITLE = "Certificación Digital Hash"
+    TITLE = _("Certificación Digital Hash")
 
     def __init__(self, explorer=None):
         super().__init__(explorer, Qt.Window)
@@ -560,110 +562,110 @@ class CertificacionHashWindow(QMainWindow):
         st = self.style()
         mb = self.menuBar()
         A = self.acts = {}
-        m = mb.addMenu("&Archivo")
-        A["add_files"] = self._a(m, "Agregar archivos…", self.on_add_files, "F2", icon=st.standardIcon(QStyle.SP_FileIcon))
-        A["add_folder"] = self._a(m, "Agregar carpeta…", self.on_add_folder, "F3", icon=st.standardIcon(QStyle.SP_DirIcon))
-        self._a(m, "Agregar archivos de un proceso…", self.on_add_process, "F4")
-        self._a(m, "Agregar por comodín…", self.on_add_wildcard, "F6")
+        m = mb.addMenu(_("&Archivo"))
+        A["add_files"] = self._a(m, _("Agregar archivos…"), self.on_add_files, "F2", icon=st.standardIcon(QStyle.SP_FileIcon))
+        A["add_folder"] = self._a(m, _("Agregar carpeta…"), self.on_add_folder, "F3", icon=st.standardIcon(QStyle.SP_DirIcon))
+        self._a(m, _("Agregar archivos de un proceso…"), self.on_add_process, "F4")
+        self._a(m, _("Agregar por comodín…"), self.on_add_wildcard, "F6")
         m.addSeparator()
-        self._a(m, "Limpiar todo", self.on_clear_all, "Ctrl+X")
-        A["remove"] = self._a(m, "Quitar de la lista", self.on_remove_selected, "Del",
+        self._a(m, _("Limpiar todo"), self.on_clear_all, "Ctrl+X")
+        A["remove"] = self._a(m, _("Quitar de la lista"), self.on_remove_selected, "Del",
                               icon=st.standardIcon(QStyle.SP_DialogDiscardButton))
-        self._a(m, "Eliminar archivos seleccionados del disco…", self.on_delete_selected, "Ctrl+Shift+Del")
-        self._a(m, "Mover a la papelera…", self.on_trash_selected, "Shift+Del")
+        self._a(m, _("Eliminar archivos seleccionados del disco…"), self.on_delete_selected, "Ctrl+Shift+Del")
+        self._a(m, _("Mover a la papelera…"), self.on_trash_selected, "Shift+Del")
         m.addSeparator()
-        A["save"] = self._a(m, "Guardar elementos seleccionados…", self.on_save_selected, "Ctrl+S",
+        A["save"] = self._a(m, _("Guardar elementos seleccionados…"), self.on_save_selected, "Ctrl+S",
                             icon=st.standardIcon(QStyle.SP_DialogSaveButton))
-        self._a(m, "Ir a la carpeta en el explorador", self.on_open_folder)
-        self._a(m, "Abrir en el sitio web de VirusTotal", self.on_virustotal, "Ctrl+R")
-        A["props"] = self._a(m, "Propiedades", self.on_properties, "Alt+Return",
+        self._a(m, _("Ir a la carpeta en el explorador"), self.on_open_folder)
+        self._a(m, _("Abrir en el sitio web de VirusTotal"), self.on_virustotal, "Ctrl+R")
+        A["props"] = self._a(m, _("Propiedades"), self.on_properties, "Alt+Return",
                              icon=st.standardIcon(QStyle.SP_FileDialogInfoView))
         m.addSeparator()
-        self._a(m, "Cerrar", self.close, "Ctrl+W")
+        self._a(m, _("Cerrar"), self.close, "Ctrl+W")
 
-        m = mb.addMenu("&Editar")
-        A["find"] = self._a(m, "Buscar…", self.on_find, "Ctrl+F", icon=st.standardIcon(QStyle.SP_FileDialogContentsView))
+        m = mb.addMenu(_("&Editar"))
+        A["find"] = self._a(m, _("Buscar…"), self.on_find, "Ctrl+F", icon=st.standardIcon(QStyle.SP_FileDialogContentsView))
         m.addSeparator()
-        A["copy"] = self._a(m, "Copiar elementos seleccionados", self.on_copy_selected, "Ctrl+C",
+        A["copy"] = self._a(m, _("Copiar elementos seleccionados"), self.on_copy_selected, "Ctrl+C",
                             icon=QIcon.fromTheme("edit-copy", st.standardIcon(QStyle.SP_DialogApplyButton)))
-        self._a(m, "Pegar archivos copiados", self.on_paste, "Ctrl+V")
+        self._a(m, _("Pegar archivos copiados"), self.on_paste, "Ctrl+V")
         m.addSeparator()
         for k, sc in (("md5", "F7"), ("sha1", "F8"), ("crc32", "F9"), ("sha256", "F11"),
                       ("sha384", "Ctrl+F7"), ("sha512", "Ctrl+F8")):
-            self._a(m, f"Copiar {HASH_TITLE[k]}", (lambda kk: lambda: self.on_copy_hash(kk))(k), sc)
+            self._a(m, _("Copiar {v}").format(v=HASH_TITLE[k]), (lambda kk: lambda: self.on_copy_hash(kk))(k), sc)
         m.addSeparator()
-        self._a(m, "Seleccionar todo", self.view.selectAll, "Ctrl+A")
-        self._a(m, "Deseleccionar todo", self.view.clearSelection, "Ctrl+D")
+        self._a(m, _("Seleccionar todo"), self.view.selectAll, "Ctrl+A")
+        self._a(m, _("Deseleccionar todo"), self.view.clearSelection, "Ctrl+D")
 
-        m = mb.addMenu("&Ver")
-        self._a(m, "Mostrar líneas de cuadrícula", lambda v: self._set_opt("show_grid_lines", v), check=o.show_grid_lines)
-        self._a(m, "Mostrar información emergente", lambda v: self._set_opt("show_info_tip", v), check=o.show_info_tip)
-        self._a(m, "Marcar filas pares/impares", lambda v: self._set_opt("mark_odd_even", v), check=o.mark_odd_even)
+        m = mb.addMenu(_("&Ver"))
+        self._a(m, _("Mostrar líneas de cuadrícula"), lambda v: self._set_opt("show_grid_lines", v), check=o.show_grid_lines)
+        self._a(m, _("Mostrar información emergente"), lambda v: self._set_opt("show_info_tip", v), check=o.show_info_tip)
+        self._a(m, _("Marcar filas pares/impares"), lambda v: self._set_opt("mark_odd_even", v), check=o.mark_odd_even)
         m.addSeparator()
-        self._a(m, "Reporte HTML - todos los elementos", lambda: self.on_html_report(False))
-        self._a(m, "Reporte HTML - elementos seleccionados", lambda: self.on_html_report(True))
+        self._a(m, _("Reporte HTML - todos los elementos"), lambda: self.on_html_report(False))
+        self._a(m, _("Reporte HTML - elementos seleccionados"), lambda: self.on_html_report(True))
         m.addSeparator()
-        self._a(m, "Elegir columnas…", self.on_choose_columns)
-        self._a(m, "Ajustar columnas", lambda: self.on_autosize(False), "Ctrl++")
-        self._a(m, "Ajustar columnas y encabezados", lambda: self.on_autosize(True), "Shift++")
+        self._a(m, _("Elegir columnas…"), self.on_choose_columns)
+        self._a(m, _("Ajustar columnas"), lambda: self.on_autosize(False), "Ctrl++")
+        self._a(m, _("Ajustar columnas y encabezados"), lambda: self.on_autosize(True), "Shift++")
         m.addSeparator()
-        A["refresh"] = self._a(m, "Actualizar (recalcular)", self.on_refresh, "F5",
+        A["refresh"] = self._a(m, _("Actualizar (recalcular)"), self.on_refresh, "F5",
                                icon=st.standardIcon(QStyle.SP_BrowserReload))
 
-        m = mb.addMenu("&Opciones")
-        hm = m.addMenu("Tipos de hash")
+        m = mb.addMenu(_("&Opciones"))
+        hm = m.addMenu(_("Tipos de hash"))
         self.hash_acts = {}
         for k in ("md5", "sha1", "crc32", "sha256", "sha512", "sha384"):
             self.hash_acts[k] = self._a(hm, HASH_TITLE[k], (lambda kk: lambda v: self._set_hash(kk, v))(k),
                                         check=o.hash_types[k])
-        cm = m.addMenu("Formato de CRC32")
+        cm = m.addMenu(_("Formato de CRC32"))
         g = QActionGroup(self)
-        for text, dec in (("Hexadecimal", False), ("Decimal", True)):
+        for text, dec in ((_("Hexadecimal"), False), (_("Decimal"), True)):
             a = QAction(text, self, checkable=True)
             a.setChecked(o.crc32_decimal == dec)
             a.triggered.connect(lambda _, d=dec: self._set_opt("crc32_decimal", d))
             g.addAction(a)
             cm.addAction(a)
-        dm = m.addMenu("Carpetas al arrastrar o pegar")
+        dm = m.addMenu(_("Carpetas al arrastrar o pegar"))
         g2 = QActionGroup(self)
-        for text, sub in (("Agregar solo los archivos de la carpeta base", False),
-                          ("Agregar los archivos de la carpeta base y de todas sus subcarpetas", True)):
+        for text, sub in ((_("Agregar solo los archivos de la carpeta base"), False),
+                          (_("Agregar los archivos de la carpeta base y de todas sus subcarpetas"), True)):
             a = QAction(text, self, checkable=True)
             a.setChecked(o.dragdrop_subfolders == sub)
             a.triggered.connect(lambda _, s=sub: setattr(self.opts, "dragdrop_subfolders", s))
             g2.addAction(a)
             dm.addAction(a)
         m.addSeparator()
-        self._a(m, "Mostrar la hora en GMT", lambda v: self._set_opt("time_in_gmt", v), check=o.time_in_gmt)
-        self._a(m, "Marcar el hash que está en el portapapeles", lambda v: self._set_opt("mark_hash_in_clipboard", v),
+        self._a(m, _("Mostrar la hora en GMT"), lambda v: self._set_opt("time_in_gmt", v), check=o.time_in_gmt)
+        self._a(m, _("Marcar el hash que está en el portapapeles"), lambda v: self._set_opt("mark_hash_in_clipboard", v),
                 check=o.mark_hash_in_clipboard)
-        self._a(m, "Marcar hashes idénticos", lambda v: self._set_opt("mark_identicals", v), check=o.mark_identicals)
-        self._a(m, "Mostrar hashes en mayúsculas", lambda v: self._set_opt("uppercase", v), check=o.uppercase)
-        self._a(m, "Extraer información de versión (ejecutables Windows)",
+        self._a(m, _("Marcar hashes idénticos"), lambda v: self._set_opt("mark_identicals", v), check=o.mark_identicals)
+        self._a(m, _("Mostrar hashes en mayúsculas"), lambda v: self._set_opt("uppercase", v), check=o.uppercase)
+        self._a(m, _("Extraer información de versión (ejecutables Windows)"),
                 lambda v: self._set_opt("extract_version", v, rehash=True), check=o.extract_version)
-        self._a(m, "Agregar línea de encabezado a CSV/tabulado", lambda v: self._set_opt("add_header_line", v),
+        self._a(m, _("Agregar línea de encabezado a CSV/tabulado"), lambda v: self._set_opt("add_header_line", v),
                 check=o.add_header_line)
-        self._a(m, "Mostrar avance del hash en vivo", lambda v: self._set_opt("live_hashes", v), check=o.live_hashes)
+        self._a(m, _("Mostrar avance del hash en vivo"), lambda v: self._set_opt("live_hashes", v), check=o.live_hashes)
         m.addSeparator()
-        self._a(m, "Hashes en fuente monoespaciada", lambda v: (setattr(self, "mono_hashes", v), self.model.all_changed()),
+        self._a(m, _("Hashes en fuente monoespaciada"), lambda v: (setattr(self, "mono_hashes", v), self.model.all_changed()),
                 check=True)
-        self._a(m, "Elegir otra fuente…", self.on_select_font)
-        self._a(m, "Usar fuente predeterminada", self.on_default_font)
+        self._a(m, _("Elegir otra fuente…"), self.on_select_font)
+        self._a(m, _("Usar fuente predeterminada"), self.on_default_font)
         m.addSeparator()
-        self._a(m, "Siempre visible", lambda v: self._set_opt("always_on_top", v), check=o.always_on_top)
+        self._a(m, _("Siempre visible"), lambda v: self._set_opt("always_on_top", v), check=o.always_on_top)
 
-        m = mb.addMenu("A&yuda")
-        self._a(m, "Acerca de Certificación Digital Hash", self.on_about)
+        m = mb.addMenu(_("A&yuda"))
+        self._a(m, _("Acerca de Certificación Digital Hash"), self.on_about)
 
     def _build_toolbar(self):
-        tb = QToolBar("Herramientas")
+        tb = QToolBar(_("Herramientas"))
         tb.setObjectName("cdh_toolbar")
         for k in ("add_files", "add_folder", "remove", None, "save", "copy", "props", "find", None, "refresh"):
             if k is None:
                 tb.addSeparator()
             else:
                 tb.addAction(self.acts[k])
-        self.stop_act = QAction(self.style().standardIcon(QStyle.SP_BrowserStop), "Detener", self)
+        self.stop_act = QAction(self.style().standardIcon(QStyle.SP_BrowserStop), _("Detener"), self)
         self.stop_act.triggered.connect(self.on_stop)
         self.stop_act.setEnabled(False)
         tb.addAction(self.stop_act)
@@ -674,23 +676,23 @@ class CertificacionHashWindow(QMainWindow):
         if idx.isValid() and not self.view.selectionModel().isRowSelected(idx.row(), QModelIndex()):
             self.view.selectRow(idx.row())
         m = QMenu(self)
-        self._a(m, "Guardar elementos seleccionados…", self.on_save_selected)
-        self._a(m, "Copiar elementos seleccionados", self.on_copy_selected)
-        self._a(m, "Pegar archivos copiados", self.on_paste)
+        self._a(m, _("Guardar elementos seleccionados…"), self.on_save_selected)
+        self._a(m, _("Copiar elementos seleccionados"), self.on_copy_selected)
+        self._a(m, _("Pegar archivos copiados"), self.on_paste)
         m.addSeparator()
         for k in ("md5", "sha1", "crc32", "sha256", "sha384", "sha512"):
             if self.opts.hash_types.get(k):
-                self._a(m, f"Copiar {HASH_TITLE[k]}", (lambda kk: lambda: self.on_copy_hash(kk))(k))
+                self._a(m, _("Copiar {v}").format(v=HASH_TITLE[k]), (lambda kk: lambda: self.on_copy_hash(kk))(k))
         m.addSeparator()
-        self._a(m, "Reporte HTML - todos los elementos", lambda: self.on_html_report(False))
-        self._a(m, "Reporte HTML - elementos seleccionados", lambda: self.on_html_report(True))
+        self._a(m, _("Reporte HTML - todos los elementos"), lambda: self.on_html_report(False))
+        self._a(m, _("Reporte HTML - elementos seleccionados"), lambda: self.on_html_report(True))
         m.addSeparator()
-        self._a(m, "Ir a la carpeta en el explorador", self.on_open_folder)
-        self._a(m, "Abrir en el sitio web de VirusTotal", self.on_virustotal)
-        self._a(m, "Propiedades", self.on_properties)
+        self._a(m, _("Ir a la carpeta en el explorador"), self.on_open_folder)
+        self._a(m, _("Abrir en el sitio web de VirusTotal"), self.on_virustotal)
+        self._a(m, _("Propiedades"), self.on_properties)
         m.addSeparator()
-        self._a(m, "Actualizar", self.on_refresh)
-        self._a(m, "Detener", self.on_stop)
+        self._a(m, _("Actualizar"), self.on_refresh)
+        self._a(m, _("Detener"), self.on_stop)
         m.exec_(self.view.viewport().mapToGlobal(pos))
 
     # ------------------------------------------------------------------ columnas
@@ -753,7 +755,7 @@ class CertificacionHashWindow(QMainWindow):
                 self.show()
 
     def on_select_font(self):
-        f, ok = QFontDialog.getFont(self.view.font(), self, "Elegir fuente")
+        f, ok = QFontDialog.getFont(self.view.font(), self, _("Elegir fuente"))
         if ok:
             self.opts.main_font = f.toString()
             self._apply_view_options()
@@ -820,21 +822,21 @@ class CertificacionHashWindow(QMainWindow):
     def _update_status(self):
         n = len(self.by_id)
         sel = len(self.view.selectionModel().selectedRows()) if self.view.selectionModel() else 0
-        s = f"{n} archivo(s)"
+        s = _("{n} archivo(s)").format(n=n)
         if sel:
-            s += f", {sel} seleccionado(s)"
+            s += _(", {sel} seleccionado(s)").format(sel=sel)
         self.status_left.setText(s)
         cur = self.current_rec
         if cur is not None:
-            self.status_right.setText("Calculando %d/%d  %d%%… %s" % (
+            self.status_right.setText(_("Calculando %d/%d  %d%%… %s") % (
                 min(self.batch_done + 1, self.batch_total), self.batch_total, cur.progress, cur.path))
         else:
             groups = len({r.group for r in self.by_id.values() if r.group})
-            self.status_right.setText(f"{groups} grupo(s) de archivos idénticos" if groups else "")
+            self.status_right.setText(_("{groups} grupo(s) de archivos idénticos").format(groups=groups) if groups else "")
 
     def on_add_files(self):
         start = self.explorer.active.path if self.explorer else os.path.expanduser("~")
-        files, _ = QFileDialog.getOpenFileNames(self, "Seleccione uno o más archivos", start)
+        files, _f = QFileDialog.getOpenFileNames(self, _("Seleccione uno o más archivos"), start)
         if files:
             self.add_paths(files)
 
@@ -865,8 +867,8 @@ class CertificacionHashWindow(QMainWindow):
                 exe, files = core.process_files(pid)
                 recs += [core.FileRecord(p, pid=pid, pname=name, ppath=exe) for p in files]
             if sel and not recs:
-                QMessageBox.warning(self, self.TITLE, "No se pudieron leer los archivos del proceso seleccionado.\n"
-                                                      "Los procesos de otros usuarios requieren privilegios de administrador.")
+                QMessageBox.warning(self, self.TITLE, _("No se pudieron leer los archivos del proceso seleccionado.\n"
+                                                      "Los procesos de otros usuarios requieren privilegios de administrador."))
             self._add_records(recs)
 
     def on_clear_all(self):
@@ -906,8 +908,7 @@ class CertificacionHashWindow(QMainWindow):
         recs = self._selected()
         if not recs or not self._guard(recs):
             return
-        if QMessageBox.warning(self, self.TITLE, f"¿ELIMINAR PERMANENTEMENTE {len(recs)} archivo(s) del disco?\n"
-                                                  "No se podrá deshacer.", QMessageBox.Yes | QMessageBox.No,
+        if QMessageBox.warning(self, self.TITLE, _("¿ELIMINAR PERMANENTEMENTE {n} archivo(s) del disco?\nNo se podrá deshacer.").format(n=len(recs)), QMessageBox.Yes | QMessageBox.No,
                                QMessageBox.No) != QMessageBox.Yes:
             return
         ok, errs = [], []
@@ -925,7 +926,7 @@ class CertificacionHashWindow(QMainWindow):
         recs = self._selected()
         if not recs or not self._guard(recs):
             return
-        if QMessageBox.question(self, self.TITLE, f"¿Mover {len(recs)} archivo(s) a la papelera?") != QMessageBox.Yes:
+        if QMessageBox.question(self, self.TITLE, _("¿Mover {n} archivo(s) a la papelera?").format(n=len(recs))) != QMessageBox.Yes:
             return
         ok, errs = [], []
         for r in recs:
@@ -933,7 +934,7 @@ class CertificacionHashWindow(QMainWindow):
                 p = subprocess.run(["gio", "trash", "--", r.path], capture_output=True, text=True)
                 (ok if p.returncode == 0 else errs).append(r if p.returncode == 0 else f"{r.path}: {p.stderr.strip()}")
             except FileNotFoundError:
-                errs.append("No se encontró el comando 'gio'.")
+                errs.append(_("No se encontró el comando 'gio'."))
                 break
         self._remove(ok)
         if errs:
@@ -946,7 +947,7 @@ class CertificacionHashWindow(QMainWindow):
         filters = [f"{SAVE_DESC[fid]} (*.{ext})" for fid, _d, ext, _s in SAVE_FORMATS]
         start = self.explorer.other_pane().path if self.explorer else os.path.expanduser("~")
         last = getattr(self, "_last_filter", 0)
-        fn, flt = QFileDialog.getSaveFileName(self, "Guardar lista de hashes",
+        fn, flt = QFileDialog.getSaveFileName(self, _("Guardar lista de hashes"),
                                               os.path.join(start, "ListaHashes." + SAVE_FORMATS[last][2]),
                                               ";;".join(filters), filters[last])
         if not fn:
@@ -961,7 +962,7 @@ class CertificacionHashWindow(QMainWindow):
         try:
             with open(fn, "w", encoding="utf-8", newline="") as fh:
                 fh.write(core.export_records(recs, self.model.keys, fid, self.opts))
-            self.statusBar().showMessage(f"Guardado: {fn}", 6000)
+            self.statusBar().showMessage(_("Guardado: {fn}").format(fn=fn), 6000)
         except Exception as e:  # noqa
             QMessageBox.warning(self, self.TITLE, str(e))
 
@@ -970,13 +971,13 @@ class CertificacionHashWindow(QMainWindow):
         if not recs:
             return
         start = self.explorer.other_pane().path if self.explorer else os.path.expanduser("~")
-        fn, _ = QFileDialog.getSaveFileName(self, "Reporte HTML", os.path.join(start, "reporte_hashes.html"),
-                                            "HTML (*.html)")
+        fn, _f = QFileDialog.getSaveFileName(self, _("Reporte HTML"), os.path.join(start, "reporte_hashes.html"),
+                                            _("HTML (*.html)"))
         if not fn:
             return
         if self.explorer and not self.explorer.guard(os.path.dirname(fn)):
             return
-        title = "Lista de hashes de archivos"
+        title = _("Lista de hashes de archivos")
         if self.explorer and getattr(self.explorer, "perito", ""):
             title += f" — {self.explorer.perito}"
         with open(fn, "w", encoding="utf-8") as fh:
@@ -1030,7 +1031,7 @@ class CertificacionHashWindow(QMainWindow):
                     self.view.selectRow(i % n)
                     self.view.scrollTo(self.model.index(i % n, 0))
                     return
-        QMessageBox.information(self, self.TITLE, f"No se encontró «{text}».")
+        QMessageBox.information(self, self.TITLE, _("No se encontró «{text}».").format(text=text))
 
     def on_copy_selected(self):
         recs = self._selected()
@@ -1102,13 +1103,8 @@ class CertificacionHashWindow(QMainWindow):
             self.model.all_changed()
 
     def on_about(self):
-        QMessageBox.about(self, "Acerca de Certificación Digital Hash",
-                          f"<h3>Certificación Digital Hash {core.APP_VERSION}</h3>"
-                          "<p>Desarrollado por <b>M.C. Héctor Fuentes Estolano</b><br>Perito en Informática Forense</p>"
-                          "<p>Calcula MD5, SHA1, CRC32, SHA-256, SHA-512 y SHA-384 de uno o más archivos, marca "
-                          "archivos idénticos y exporta a texto, CSV, HTML y XML.</p>"
-                          "<p>Integrado en Explorador Forense. Reimplementación independiente inspirada en "
-                          "HashMyFiles de NirSoft; no afiliada a NirSoft.</p>")
+        QMessageBox.about(self, _("Acerca de Certificación Digital Hash"),
+                          _("<h3>Certificación Digital Hash {APP_VERSION}</h3><p>Desarrollado por <b>M.C. Héctor Fuentes Estolano</b><br>Perito en Informática Forense</p><p>Calcula MD5, SHA1, CRC32, SHA-256, SHA-512 y SHA-384 de uno o más archivos, marca archivos idénticos y exporta a texto, CSV, HTML y XML.</p><p>Integrado en HF File Explorer. Reimplementación independiente inspirada en HashMyFiles de NirSoft; no afiliada a NirSoft.</p>").format(APP_VERSION=core.APP_VERSION))
 
     # ------------------------------------------------------------------ cierre
     def save_config(self):

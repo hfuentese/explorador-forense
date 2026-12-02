@@ -1,38 +1,62 @@
-# Explorador Forense
+<p align="center">
+  <img src="iconos/hf-file-explorer-128.png" width="112" alt="Icono de HF File Explorer">
+</p>
 
-[![Pruebas y paquete](https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml/badge.svg)](https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml)
-[![Licencia: GPL v3](https://img.shields.io/badge/Licencia-GPL%20v3-blue.svg)](LICENSE)
-[![Versión](https://img.shields.io/github/v/release/hfuentese/explorador-forense?label=versi%C3%B3n)](https://github.com/hfuentese/explorador-forense/releases)
+<h1 align="center">HF File Explorer</h1>
 
-**Administrador de archivos libre para Ubuntu/Linux con herramientas de informática forense.**
+<p align="center">
+  <b>El explorador de archivos seguro para Ubuntu.</b><br>
+  Doble panel · hash de un clic · tus memorias USB protegidas · 10 idiomas
+</p>
 
-Desarrollado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Forense · [hectorfe.com](https://hectorfe.com)
+<p align="center">
+  <a href="https://github.com/hfuentese/explorador-forense/releases/latest"><img src="https://img.shields.io/github/v/release/hfuentese/explorador-forense?label=descargar&color=4f46e5" alt="Descargar"></a>
+  <a href="https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml"><img src="https://github.com/hfuentese/explorador-forense/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL%20v3-blue.svg" alt="Licencia GPL v3"></a>
+</p>
 
 ![Ventana principal en tema oscuro](docs/img/principal.png)
+
+> **English:** HF File Explorer is a free dual-pane file explorer for Ubuntu that opens USB drives read-only, calculates hashes, makes verified and bit-by-bit copies, and speaks 10 languages. Choose *View → Language* after installing.
 
 ---
 
 ## ¿Qué es?
 
-Explorador Forense combina un administrador de archivos de doble panel, con un flujo de trabajo inspirado en Directory Opus, con las herramientas que un perito necesita para manejar evidencia digital:
+Un explorador de archivos de doble panel, inspirado en Directory Opus, que además **cuida tus archivos**:
 
-- **Al conectar una unidad** (memoria USB, disco externo, CD/DVD o tarjeta), el programa pregunta qué hacer:
-  - **solo lectura**;
-  - **extracción forense**: archivos con hash, manifiesto y acta;
-  - **copia forense bit a bit**: imagen `.dd` o clon, con hash del origen y de la copia.
-- **Bitácoras (logs)** opcionales con fecha, hora y zona horaria, selladas con SHA-256, y **actas de adquisición** en HTML y TXT.
-- **Protección en solo lectura** de las unidades externas, activada de forma predeterminada. Un escudo 🛡 siempre visible indica si está activa y permite desactivarla.
-- **Certificación Digital Hash integrada**: MD5, SHA1, CRC32, SHA-256, SHA-384 y SHA-512, marca de archivos idénticos y reportes en 7 formatos.
-- **Dos paneles de archivos con pestañas** y paneles móviles: Favoritos, Carpetas, Visor, Propiedades, Metadatos y Hash.
-- Copia verificada con SHA-256, editor de permisos, metadatos internos (exiftool) y detección de extensiones que no coinciden con el contenido.
+- 🛡 **Tus memorias USB, discos y CD/DVD se abren protegidos** en solo lectura: nada se borra ni se modifica por accidente. Un escudo siempre visible te dice si la protección está activa.
+- #️⃣ **Hash en un clic** (MD5, SHA1, CRC32, SHA-256, SHA-384, SHA-512) con *Certificación Digital Hash* integrada: marca archivos idénticos y genera reportes.
+- ✅ **Copia verificada**: cada archivo copiado se compara con su original.
+- 🔍 **Al conectar una unidad** te pregunta qué hacer: solo explorar, **extraer los archivos con hash** o hacer una **copia exacta bit a bit** (imagen `.dd` o clon), con acta y bitácora.
+- 🗂 **Dos paneles con pestañas** y paneles que se mueven a donde quieras: Favoritos, Carpetas, Visor, Propiedades, Metadatos y Hash.
+- 🔐 Editor de permisos, metadatos internos (exiftool) y aviso cuando la extensión de un archivo no coincide con su contenido.
+- 🌐 **10 idiomas** y temas claro y oscuro.
+
+Creado por **M.C. Héctor Fuentes Estolano**, Perito en Informática Forense · [hectorfe.com](https://hectorfe.com)
+
+## Idiomas
+
+| | | |
+|---|---|---|
+| Español (México) | Español (Latinoamérica) | Español (España) |
+| English (United States) | English (United Kingdom) | Português (Brasil) |
+| Français | Deutsch | Русский |
+| 简体中文 | | |
+
+El programa usa el idioma del sistema. Para cambiarlo: **Ver → 🌐 Idioma / Language** o **Preferencias → Idioma**. ¿Quiere agregar su idioma o mejorar una traducción? Vea [Idiomas y traducciones](docs/12-idiomas.md).
+
+| English | 简体中文 |
+|---|---|
+| ![HF File Explorer in English](docs/img/principal_en.png) | ![HF File Explorer 中文界面](docs/img/principal_zh.png) |
 
 ## Instalación rápida
 
 ```bash
-sudo apt install ./explorador-forense_1.7_all.deb
+sudo apt install ./hf-file-explorer_1.8_all.deb
 ```
 
-Descargue el `.deb` de la sección [**Releases**](https://github.com/hfuentese/explorador-forense/releases). Si tenía instalado *Explorador Dual Forense* (versión 1.6 o anterior), este paquete lo reemplaza y conserva su configuración.
+Descargue el `.deb` de la [**última versión**](https://github.com/hfuentese/explorador-forense/releases/latest). Si tenía instalado *Explorador Forense* o *Explorador Dual Forense*, este paquete lo reemplaza y conserva su configuración y favoritos; los comandos anteriores siguen funcionando.
 
 Para construir el paquete desde el código:
 
@@ -57,7 +81,8 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 | 9 | Preferencias | [docs/09-preferencias.md](docs/09-preferencias.md) |
 | 10 | Atajos de teclado | [docs/10-atajos-de-teclado.md](docs/10-atajos-de-teclado.md) |
 | 11 | Copia forense, extracción forense, actas y bitácoras | [docs/11-adquisicion-forense-y-bitacoras.md](docs/11-adquisicion-forense-y-bitacoras.md) |
-| — | Historial de cambios (1.0 → 1.7) | [CHANGELOG.md](CHANGELOG.md) |
+| 12 | Idiomas y traducciones | [docs/12-idiomas.md](docs/12-idiomas.md) |
+| — | Historial de cambios (1.0 → 1.8) | [CHANGELOG.md](CHANGELOG.md) |
 | — | Wiki: estado actual, hoja de ruta y preguntas frecuentes | [Wiki](https://github.com/hfuentese/explorador-forense/wiki) |
 
 ## Capturas
@@ -77,14 +102,16 @@ Más detalles en [Instalación](docs/01-instalacion.md).
 ## Estructura del repositorio
 
 ```
-ExploradorForense.py       Programa principal (PyQt5)
+HFFileExplorer.py          Programa principal (PyQt5)
+i18n.py                    Sistema de idiomas
+idiomas/                   Traducciones (un .json por idioma) y revisar_traducciones.py
 forense_adquisicion.py     Copia forense, extracción forense, actas y bitácoras
 adquisicion_helper.py      Auxiliar que lee el dispositivo bit a bit (se ejecuta con pkexec cuando hace falta)
 certificacion_core.py      Núcleo de Certificación Digital Hash (cálculo, idénticos, exportación)
 certificacion_hash.py      Ventana integrada de Certificación Digital Hash
 construir_deb.sh           Construye el paquete .deb
 instalar.sh / desinstalar.sh   Instalación solo para el usuario actual (sin .deb)
-explorador-forense.svg     Ícono
+hf-file-explorer.svg       Icono (y en iconos/, versiones PNG)
 paquete/                   Lanzador, ficha AppStream, manual (man) y copyright del paquete
 docs/                      Documentación y capturas
 tests/                     Pruebas automáticas (python3 -m unittest discover -s tests)
@@ -97,6 +124,7 @@ tests/                     Pruebas automáticas (python3 -m unittest discover -s
 
 - **Errores y propuestas**: abra un [Issue](https://github.com/hfuentese/explorador-forense/issues/new/choose).
 - **Ideas y preguntas**: use [Discussions](https://github.com/hfuentese/explorador-forense/discussions).
+- **Traducciones**: corrija o agregue un idioma editando `idiomas/*.json` (vea [Idiomas y traducciones](docs/12-idiomas.md)).
 - **Código o documentación**: haga un *fork*, cree una rama y envíe un *Pull Request*. Lea antes [CONTRIBUTING.md](CONTRIBUTING.md), sobre todo las **reglas forenses** (nunca escribir en el origen, respetar la protección, no alterar fechas).
 - **Problemas de seguridad o de integridad de la evidencia**: repórtelos en privado (vea [SECURITY.md](SECURITY.md)).
 
@@ -109,7 +137,7 @@ Participar implica aceptar el [Código de conducta](CODE_OF_CONDUCT.md).
 
 ## Licencia
 
-Explorador Forense es **software libre**: puede usarlo, estudiarlo, modificarlo y redistribuirlo bajo los términos de la **GNU General Public License, versión 3 o posterior** (GPL-3.0-or-later). Vea [LICENSE](LICENSE).
+HF File Explorer es **software libre**: puede usarlo, estudiarlo, modificarlo y redistribuirlo bajo los términos de la **GNU General Public License, versión 3 o posterior** (GPL-3.0-or-later). Vea [LICENSE](LICENSE).
 
 Copyright © 2026 M.C. Héctor Fuentes Estolano.
 

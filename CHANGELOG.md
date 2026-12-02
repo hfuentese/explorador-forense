@@ -1,9 +1,29 @@
 # Historial de cambios
 
-Todas las versiones de **Explorador Forense** (llamado *Explorador Dual Forense* hasta la versión 1.6), de la más reciente a la primera.
+Todas las versiones de **HF File Explorer** (llamado *Explorador Forense* en la 1.7 y *Explorador Dual Forense* hasta la 1.6), de la más reciente a la primera.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ---
+
+## [1.8] — 2026-12-01
+
+### Cambiado
+- **Nuevo nombre: HF File Explorer**, más fácil de recordar y menos técnico (antes *Explorador Forense*). HF = *Hidden Files* / *Hash Files*… y las iniciales del autor.
+  - Cambian el paquete y el comando (`hf-file-explorer`), el lanzador (`mx.hectorfe.HFFileExplorer`) y el archivo principal (`HFFileExplorer.py`).
+  - El paquete nuevo **reemplaza automáticamente** a *Explorador Forense* y a *Explorador Dual Forense*; los comandos `explorador-forense` y `explorador-dual` siguen funcionando.
+  - Se conservan la configuración, los favoritos, los diseños y el inicio en segundo plano.
+- **Icono nuevo**: carpeta con «HF» y escudo verde sobre fondo violeta-azul, en SVG y PNG (32 a 512 px).
+- **Botones con mejor contraste**: todos los botones tienen borde, relieve y estados claros (normal, encima, presionado, predeterminado y desactivado) en los temas claro y oscuro.
+- **Tema oscuro renovado**: casillas de verificación y botones de opción visibles, y colores con más contraste. El tema «Sistema» usa el modo oscuro de Ubuntu cuando está activado.
+- Las Preferencias se adaptan a textos largos (las casillas ajustan su texto en varias líneas).
+
+### Agregado
+- **10 idiomas**: español (México, Latinoamérica y España), inglés (Estados Unidos y Reino Unido), portugués (Brasil), francés, alemán, ruso y chino simplificado.
+  - Se elige en **Ver → 🌐 Idioma / Language** o en **Preferencias → Idioma**; «Automático» usa el idioma del sistema.
+  - También se traducen los botones estándar de Qt (Aceptar, Cancelar…) si está instalado `qttranslations5-l10n`.
+  - La variable `HF_LANG` fuerza un idioma (por ejemplo, `HF_LANG=en_US hf-file-explorer`).
+  - `idiomas/revisar_traducciones.py` revisa las traducciones y crea plantillas para idiomas nuevos.
+- **Publicación automática**: cada vez que cambia la versión en `main`, GitHub Actions crea la versión en **Releases** con el `.deb` adjunto.
 
 ## [1.7] — 2026-11-28
 

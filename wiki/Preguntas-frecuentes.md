@@ -15,8 +15,14 @@ De forma predeterminada en `~/Documentos/Bitacoras_Forenses`. Se puede cambiar e
 **¿Cómo verifico una extracción después?**
 En la carpeta de la extracción ejecute `sha256sum -c hashes.sha256`.
 
-**Tenía instalado «Explorador Dual Forense». ¿Pierdo mi configuración?**
-No. El paquete 1.7 lo reemplaza y conserva configuración, favoritos y diseños. El comando `explorador-dual` sigue funcionando.
+**Tenía instalado «Explorador Forense» o «Explorador Dual Forense». ¿Pierdo mi configuración?**
+No. HF File Explorer los reemplaza y conserva configuración, favoritos y diseños. Los comandos `explorador-forense` y `explorador-dual` siguen funcionando.
+
+**¿Por qué cambió de nombre?**
+«Forense» asustaba a muchos usuarios que solo buscan un buen explorador de archivos. HF File Explorer conserva todas las herramientas forenses y es más fácil de recordar.
+
+**¿Cómo cambio el idioma?**
+En **Ver → 🌐 Idioma / Language** o en **Preferencias → Idioma**. El programa se reinicia para aplicarlo. Vea [Idiomas](Idiomas).
 
 **¿Lo puedo usar en un peritaje?**
 Sí, bajo su responsabilidad: valide los resultados con los procedimientos de su laboratorio. El programa no sustituye a un bloqueador de escritura físico.

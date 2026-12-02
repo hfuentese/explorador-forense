@@ -1,6 +1,6 @@
 # Estado actual
 
-**Versión publicada:** 1.7 (28 de noviembre de 2026) · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
+**Versión publicada:** 1.8 (1 de diciembre de 2026) · **Licencia:** GPL-3.0-or-later · **Plataforma probada:** Ubuntu 22.04 y 24.04 (Python 3 + PyQt5)
 
 ## Funciones terminadas
 
@@ -14,19 +14,24 @@
 | Protección en solo lectura predeterminada con escudo 🛡 | ✅ Estable | 1.6 |
 | Favoritos con corazón y en el árbol | ✅ Estable | 1.3 – 1.4 |
 | Certificación Digital Hash integrada | ✅ Estable | 1.6 |
-| Pregunta al conectar: solo lectura / extracción / copia forense | ✅ Nuevo | 1.7 |
-| Copia forense bit a bit (imagen .dd, dividida, clon, CD/DVD) | ✅ Nuevo | 1.7 — verificada bit a bit en pruebas |
-| Extracción forense con manifiesto CSV y hashes verificables | ✅ Nuevo | 1.7 |
-| Actas HTML/TXT y bitácoras selladas con SHA-256 | ✅ Nuevo | 1.7 |
+| Pregunta al conectar: solo lectura / extracción / copia forense | ✅ Estable | 1.7 |
+| Copia forense bit a bit (imagen .dd, dividida, clon, CD/DVD) | ✅ Estable | 1.7 — verificada bit a bit en pruebas |
+| Extracción forense con manifiesto CSV y hashes verificables | ✅ Estable | 1.7 |
+| Actas HTML/TXT y bitácoras selladas con SHA-256 | ✅ Estable | 1.7 |
+| Interfaz en 10 idiomas con selector | ✅ Nuevo | 1.8 — traducción completa de los 906 textos |
+| Nuevo nombre (HF File Explorer) e icono | ✅ Nuevo | 1.8 |
+| Botones y casillas con contraste en temas claro y oscuro | ✅ Nuevo | 1.8 |
+| Publicación automática del .deb en Releases | ✅ Nuevo | 1.8 |
 | Paquete .deb, AppStream, página man | ✅ Estable | Lintian sin advertencias |
-| Pruebas automáticas y GitHub Actions | ✅ Nuevo | 10 pruebas; construye el .deb en cada versión |
+| Pruebas automáticas y GitHub Actions | ✅ Estable | 10 pruebas, revisión de traducciones y .deb en cada cambio |
 
 ## Limitaciones conocidas
 
 - La protección es **por software**: no reemplaza a un bloqueador de escritura físico.
 - La copia forense genera imágenes **RAW (.dd)**; todavía no E01 ni AFF4.
 - Solo hay paquete **.deb** (Ubuntu/Debian). Otras distribuciones deben ejecutarlo desde el código.
-- La interfaz está solo en **español**.
+- Las traducciones se hicieron con cuidado, pero aún no las ha revisado un hablante nativo de cada idioma; las correcciones son bienvenidas.
+- La documentación y la wiki están solo en **español**.
 - El montaje automático de GNOME puede montar la unidad antes que el programa; para evidencia original desactívelo (vea [Unidades externas](Unidades-externas-y-protección)).
 
 ¿Encontró un error? Repórtelo en [Issues](https://github.com/hfuentese/explorador-forense/issues/new/choose).

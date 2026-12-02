@@ -1,6 +1,6 @@
 # Código de conducta
 
-Explorador Forense es un proyecto abierto a cualquier persona interesada en la informática forense y en el software libre. Para que la colaboración sea útil y agradable, quienes participan se comprometen a:
+HF File Explorer es un proyecto abierto a cualquier persona interesada en la informática forense y en el software libre. Para que la colaboración sea útil y agradable, quienes participan se comprometen a:
 
 - **Tratar a todas las personas con respeto**, sin importar su experiencia, origen, género, edad, discapacidad, religión u otra característica.
 - **Criticar ideas, no personas.** Las revisiones de código deben ser concretas, explicar el porqué y proponer alternativas.

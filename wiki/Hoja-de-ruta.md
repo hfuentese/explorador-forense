@@ -2,7 +2,7 @@
 
 Ideas para las próximas versiones. **No tienen fecha comprometida**: el orden puede cambiar según las necesidades de los usuarios. Para proponer o votar una idea, abra una [Discussion](https://github.com/hfuentese/explorador-forense/discussions) o una [propuesta de mejora](https://github.com/hfuentese/explorador-forense/issues/new/choose).
 
-## Próxima versión (1.8) — propuestas
+## Próxima versión (1.9) — propuestas
 
 - [ ] Exportar el **acta de adquisición en PDF** además de HTML y TXT.
 - [ ] **Firma GPG opcional** de actas y bitácoras, además del sello SHA-256.
@@ -20,7 +20,9 @@ Ideas para las próximas versiones. **No tienen fecha comprometida**: el orden p
 
 ## Largo plazo
 
-- [ ] Traducción de la interfaz (inglés y otros idiomas) con Qt Linguist.
+- [x] ~~Traducción de la interfaz~~ — hecho en la 1.8 (10 idiomas).
+- [ ] Documentación y wiki en inglés.
+- [ ] Más idiomas (italiano, japonés, coreano, árabe…) con ayuda de la comunidad.
 - [ ] Conexiones remotas (SFTP) en solo lectura.
 - [ ] Migración a **PyQt6 / Qt 6**.
 

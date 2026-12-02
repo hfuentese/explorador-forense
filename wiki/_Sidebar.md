@@ -19,7 +19,8 @@
 9. [Preferencias](Preferencias)
 10. [Atajos de teclado](Atajos-de-teclado)
 11. [Copia y extracción forense](Copia-y-extracción-forense)
+12. [Idiomas](Idiomas)
 
 **Enlaces**
-- [Descargar (.deb)](https://github.com/hfuentese/explorador-forense/releases)
+- [Descargar (.deb)](https://github.com/hfuentese/explorador-forense/releases/latest)
 - [Reportar un error](https://github.com/hfuentese/explorador-forense/issues/new/choose)

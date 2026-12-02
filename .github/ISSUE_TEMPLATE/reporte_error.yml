@@ -10,7 +10,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Versión de Explorador Forense
+      label: Versión de HF File Explorer
       description: Ayuda → Acerca de
       placeholder: "1.7"
     validations:
@@ -49,5 +49,5 @@ body:
     id: terminal
     attributes:
       label: Salida de la terminal (opcional)
-      description: Ejecute `explorador-forense` desde una terminal y copie lo que aparezca al ocurrir el error.
+      description: Ejecute `hf-file-explorer` desde una terminal y copie lo que aparezca al ocurrir el error.
       render: text

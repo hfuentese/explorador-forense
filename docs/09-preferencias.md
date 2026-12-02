@@ -4,6 +4,14 @@
 
 ![Preferencias](img/preferencias.png)
 
+## Idioma / Language
+
+| Opción | Predeterminado | Efecto |
+|---|---|---|
+| Idioma de la interfaz | Automático (idioma del sistema) | Español (México, Latinoamérica, España), English (US, UK), Português, Français, Deutsch, Русский o 简体中文. Se aplica al reiniciar el programa, que se ofrece a hacerlo |
+
+También está en *Ver → 🌐 Idioma / Language*. Vea [Idiomas y traducciones](12-idiomas.md).
+
 ## Adquisición forense y bitácoras
 
 | Opción | Predeterminado | Efecto |

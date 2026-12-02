@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 M.C. Héctor Fuentes Estolano <perito@hectorfe.com>
 """
-Explorador Forense
+HF File Explorer
 Desarrollado por M.C. Héctor Fuentes Estolano, Perito en Informática Forense.
 Administrador de archivos de doble panel para Ubuntu / Linux.
 
 Requisitos:  sudo apt install python3-pyqt5
-Ejecutar:    python3 ExploradorForense.py
+Ejecutar:    python3 HFFileExplorer.py
 """
 import os
 import sys
@@ -28,6 +28,9 @@ import json
 import pwd
 import grp
 
+from i18n import _, N_
+import i18n
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PyQt5.QtCore import (Qt, QObject, QDir, QThread, pyqtSignal, QSettings, QUrl, QMimeData,
@@ -43,13 +46,13 @@ from PyQt5.QtWidgets import (
     QStackedWidget, QPlainTextEdit, QCompleter, QStyle, QToolBar, QStyleFactory,
     QGroupBox, QListWidget, QListWidgetItem, QSizePolicy, QStyledItemDelegate, QStyleOptionViewItem)
 
-APP_NAME = "Explorador Forense"
+APP_NAME = "HF File Explorer"
 APP_TITLE = APP_NAME
 APP_AUTHOR = "M.C. Héctor Fuentes Estolano"
-APP_AUTHOR_ROLE = "Perito en Informática Forense"
+APP_AUTHOR_ROLE = _("Perito en Informática Forense")
 APP_WEB = "https://hectorfe.com"
 APP_EMAIL = "perito@hectorfe.com"
-APP_VERSION = "1.7"
+APP_VERSION = "1.8"
 PERITO_DEFAULT = "M.C. Héctor Fuentes Estolano"
 CHUNK = 1024 * 1024
 ALGOS = ["md5", "sha1", "sha256"]
@@ -62,13 +65,113 @@ DEFAULT_PREFS = {
     "fav_heart": "Siempre", "fav_in_tree": True, "fav_click_opens": True,
     "usb_ask": True, "log_general": False, "log_dir": "",
 }
-FAV_HEART_MODES = ["Siempre", "Al pasar el mouse", "Solo en favoritos"]
-USB_TARGETS = ["Panel 1", "Panel 2", "Panel activo"]
+FAV_HEART_MODES = [N_("Siempre"), N_("Al pasar el mouse"), N_("Solo en favoritos")]
+USB_TARGETS = [N_("Panel 1"), N_("Panel 2"), N_("Panel activo")]
 USB_TARGET_OLD = {"Panel izquierdo": "Panel 1", "Panel derecho": "Panel 2"}
 
 # --------------------------------------------------------------------------------------
 # Utilidades
 # --------------------------------------------------------------------------------------
+
+
+def system_prefers_dark():
+    """True si Ubuntu/GNOME está en modo oscuro."""
+    v = gsettings_get("org.gnome.desktop.interface", "color-scheme") or ""
+    if "dark" in v:
+        return True
+    return "dark" in (gsettings_get("org.gnome.desktop.interface", "gtk-theme") or "").lower()
+
+
+def dark_palette():
+    """Paleta oscura con buen contraste entre fondo, botones y texto."""
+    c = QColor
+    p = QPalette()
+    roles = {
+        QPalette.Window: c(37, 38, 43), QPalette.WindowText: c(236, 236, 240),
+        QPalette.Base: c(26, 27, 31), QPalette.AlternateBase: c(34, 35, 40),
+        QPalette.ToolTipBase: c(55, 57, 66), QPalette.ToolTipText: c(240, 240, 244),
+        QPalette.Text: c(236, 236, 240), QPalette.Button: c(64, 67, 78),
+        QPalette.ButtonText: c(245, 245, 248), QPalette.BrightText: c(255, 99, 99),
+        QPalette.Link: c(125, 180, 255), QPalette.Highlight: c(79, 70, 229),
+        QPalette.HighlightedText: c(255, 255, 255), QPalette.Light: c(96, 100, 114),
+        QPalette.Midlight: c(80, 84, 96), QPalette.Mid: c(52, 54, 62), QPalette.Dark: c(22, 23, 27),
+        QPalette.Shadow: c(0, 0, 0), QPalette.PlaceholderText: c(150, 152, 162),
+    }
+    for role, col in roles.items():
+        p.setColor(role, col)
+    for role in (QPalette.Text, QPalette.ButtonText, QPalette.WindowText):
+        p.setColor(QPalette.Disabled, role, c(125, 127, 136))
+    p.setColor(QPalette.Disabled, QPalette.Button, c(48, 50, 57))
+    return p
+
+
+def button_qss(dark):
+    """Botones con borde, relieve y estados claramente distinguibles en cualquier tema."""
+    if dark:
+        bg, bg_h, bg_p, fg, border, accent, dis_bg, dis_fg = (
+            "#40434e", "#4b4f5c", "#33353e", "#f5f5f8", "#6b6f80", "#818cf8", "#30323a", "#7d7f88")
+    else:
+        bg, bg_h, bg_p, fg, border, accent, dis_bg, dis_fg = (
+            "#ffffff", "#eef2ff", "#e0e7ff", "#1f2937", "#9ca3af", "#4f46e5", "#f3f4f6", "#9ca3af")
+    ind = ""
+    if dark:
+        d = os.path.join(os.path.expanduser("~/.cache/hf-file-explorer"), "tema")
+        try:
+            os.makedirs(d, exist_ok=True)
+            imgs = {
+                "check.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14'><path d='M3 7.5l2.6 2.6L11 4.6' "
+                             "fill='none' stroke='#ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+                "radio.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14'><circle cx='7' cy='7' r='3.2' fill='#ffffff'/></svg>",
+            }
+            for name, svg in imgs.items():
+                fn = os.path.join(d, name)
+                if not os.path.exists(fn):
+                    with open(fn, "w") as f:
+                        f.write(svg)
+            ind = f"""
+QCheckBox::indicator, QGroupBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {{
+    width: 14px; height: 14px; border: 1px solid #9aa0b4; border-radius: 3px; background: #1a1b1f; }}
+QCheckBox::indicator:hover, QGroupBox::indicator:hover {{ border-color: {accent}; }}
+QCheckBox::indicator:checked, QGroupBox::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked,
+QTableView::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({d}/check.svg); }}
+QCheckBox::indicator:disabled {{ border-color: #4a4d58; background: #2a2b31; }}
+QRadioButton::indicator {{ width: 14px; height: 14px; border: 1px solid #9aa0b4; border-radius: 8px; background: #1a1b1f; }}
+QRadioButton::indicator:checked {{ background: {accent}; border-color: {accent}; image: url({d}/radio.svg); }}
+QMenu::indicator:checked {{ image: url({d}/check.svg); }}
+"""
+        except OSError:
+            ind = ""
+    return ind + f"""
+QPushButton {{ background: {bg}; color: {fg}; border: 1px solid {border}; border-radius: 6px;
+               padding: 5px 14px; min-height: 18px; }}
+QPushButton:hover {{ background: {bg_h}; border-color: {accent}; }}
+QPushButton:pressed, QPushButton:checked {{ background: {bg_p}; border-color: {accent}; }}
+QPushButton:default {{ border: 2px solid {accent}; }}
+QPushButton:focus {{ border-color: {accent}; }}
+QPushButton:disabled {{ background: {dis_bg}; color: {dis_fg}; border-color: {dis_bg}; }}
+QToolButton:hover {{ background: {bg_h}; border: 1px solid {border}; border-radius: 4px; }}
+QToolButton:pressed, QToolButton:checked {{ background: {bg_p}; border: 1px solid {accent}; border-radius: 4px; }}
+"""
+
+
+def app_icon():
+    """Icono del programa: el del tema instalado o, si no, el que viene junto al código."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    fallback = QIcon()
+    for path in (os.path.join(here, "hf-file-explorer.svg"),
+                 "/usr/share/icons/hicolor/scalable/apps/hf-file-explorer.svg"):
+        if os.path.exists(path):
+            fallback = QIcon(path)
+            break
+    return QIcon.fromTheme("hf-file-explorer", fallback)
+
+
+def fill_combo(combo, values, current):
+    """Llena un combo mostrando el texto traducido y guardando el valor interno."""
+    for v in values:
+        combo.addItem(_(v), v)
+    i = combo.findData(current)
+    combo.setCurrentIndex(i if i >= 0 else 0)
 
 
 def human_size(n):
@@ -109,12 +212,12 @@ def perm_text(st):
 def type_text(st):
     m = st.st_mode
     if stat.S_ISLNK(m):
-        return "Enlace simbólico"
+        return _("Enlace simbólico")
     if stat.S_ISDIR(m):
-        return "Carpeta"
+        return _("Carpeta")
     if stat.S_ISREG(m):
-        return "Archivo"
-    return "Especial"
+        return _("Archivo")
+    return _("Especial")
 
 
 def birth_time(path):
@@ -231,11 +334,11 @@ def read_usb_devices():
             if typ == "rom":
                 kind = "CD/DVD"
             elif name.startswith("mmcblk"):
-                kind = "Tarjeta de memoria"
+                kind = _("Tarjeta de memoria")
             elif _truthy(node.get("rota")) or int(node.get("size") or 0) > 300 * 1024 ** 3:
-                kind = "Disco duro externo"
+                kind = _("Disco duro externo")
             else:
-                kind = "Memoria USB"
+                kind = _("Memoria USB")
         path = node.get("path") or "/dev/" + node.get("name", "")
         if usb and node.get("fstype") and typ in ("part", "disk", "rom"):
             res[path] = {"path": path, "disk": disk, "label": node.get("label") or "",
@@ -245,7 +348,7 @@ def read_usb_devices():
             walk(ch, usb, disk, model, kind)
 
     for dev in data.get("blockdevices", []):
-        walk(dev, False, None, "", "Unidad externa")
+        walk(dev, False, None, "", _("Unidad externa"))
     return res
 
 
@@ -263,7 +366,7 @@ def mount_is_ro(mp):
 
 def usb_label(d):
     name = d.get("label") or d.get("model") or os.path.basename(d["path"])
-    kind = d.get("kind", "Unidad externa")
+    kind = d.get("kind", _("Unidad externa"))
     return f"{kind}: {name} ({d['path']}, {d['fstype']}, {human_size(d['size'])})"
 
 
@@ -283,12 +386,12 @@ def gsettings_set(schema, key, value):
 
 
 MEDIA_SCHEMA = "org.gnome.desktop.media-handling"
-AUTOSTART_FILE = os.path.expanduser("~/.config/autostart/explorador-forense.desktop")
+AUTOSTART_FILE = os.path.expanduser("~/.config/autostart/hf-file-explorer.desktop")
 
 
 def launcher_command():
-    if shutil.which("explorador-forense"):
-        return shutil.which("explorador-forense")
+    if shutil.which("hf-file-explorer"):
+        return shutil.which("hf-file-explorer")
     return f"{sys.executable} {os.path.abspath(__file__)}"
 
 
@@ -296,9 +399,7 @@ def set_autostart(on):
     if on:
         os.makedirs(os.path.dirname(AUTOSTART_FILE), exist_ok=True)
         with open(AUTOSTART_FILE, "w") as f:
-            f.write("[Desktop Entry]\nType=Application\nName=Explorador Forense (vigilancia USB)\n"
-                    f"Exec={launcher_command()} --bandeja\nIcon=explorador-forense\nTerminal=false\n"
-                    "X-GNOME-Autostart-enabled=true\nNoDisplay=false\n")
+            f.write(f"[Desktop Entry]\nType=Application\nName={APP_NAME} ({_('vigilancia USB')})\nExec={launcher_command()} --bandeja\nIcon=hf-file-explorer\nTerminal=false\nX-GNOME-Autostart-enabled=true\nNoDisplay=false\n")
     else:
         try:
             os.remove(AUTOSTART_FILE)
@@ -382,7 +483,7 @@ class FileOpWorker(QThread):
                         if r.returncode != 0:
                             self.errors.append(f"{s}: {r.stderr.strip()}")
                     except FileNotFoundError:
-                        self.errors.append("No se encontró el comando 'gio' para enviar a la papelera.")
+                        self.errors.append(_("No se encontró el comando 'gio' para enviar a la papelera."))
                         break
             elif self.op == "delete":
                 self.total = max(1, len(self.sources))
@@ -412,7 +513,7 @@ class FileOpWorker(QThread):
             if self.policy == "rename":
                 dst = os.path.join(self.dest, unique_name(self.dest, name, is_dir))
         if is_dir and is_under(dst, s):
-            self.errors.append(f"No se puede copiar una carpeta dentro de sí misma: {s}")
+            self.errors.append(_("No se puede copiar una carpeta dentro de sí misma: {s}").format(s=s))
             return
         if self.op == "move" and not self.verify and not os.path.lexists(dst):
             try:
@@ -451,7 +552,7 @@ class FileOpWorker(QThread):
                 return ok
             if stat.S_ISREG(st.st_mode):
                 return self._copy_file(s, d, st)
-            self.errors.append(f"Omitido (archivo especial): {s}")
+            self.errors.append(_("Omitido (archivo especial): {s}").format(s=s))
             return False
         except OSError as e:
             self.errors.append(f"{s}: {e.strerror or e}")
@@ -459,7 +560,7 @@ class FileOpWorker(QThread):
 
     def _copy_file(self, s, d, st):
         if os.path.isdir(d) and not os.path.islink(d):
-            self.errors.append(f"Ya existe una carpeta con ese nombre: {d}")
+            self.errors.append(_("Ya existe una carpeta con ese nombre: {d}").format(d=d))
             return False
         h = hashlib.sha256() if self.verify else None
         with open_noatime(s) as fi, open(d, "wb") as fo:
@@ -486,7 +587,7 @@ class FileOpWorker(QThread):
             hd = hash_file(d, ["sha256"])["sha256"]
             self.verify_rows.append((s, d, st.st_size, hs, hd, hs == hd))
             if hs != hd:
-                self.errors.append(f"¡El hash NO coincide!: {d}")
+                self.errors.append(_("¡El hash NO coincide!: {d}").format(d=d))
                 return False
         return True
 
@@ -533,7 +634,7 @@ class HashWorker(QThread):
             try:
                 entries = sorted(os.scandir(p), key=lambda e: (not e.is_dir(follow_symlinks=False), e.name.lower()))
             except OSError as e:
-                self.row.emit([p, "", "", "", "", "", "", "", "", "", "", "", f"No se pudo leer: {e.strerror}"])
+                self.row.emit([p, "", "", "", "", "", "", "", "", "", "", "", _("No se pudo leer: {strerror}").format(strerror=e.strerror)])
                 return
             for e in entries:
                 self._walk(e.path, depth + 1)
@@ -548,7 +649,7 @@ class HashWorker(QThread):
                 if r:
                     hashes.update(r)
             except OSError as e:
-                note = f"Error de lectura: {e.strerror}"
+                note = _("Error de lectura: {strerror}").format(strerror=e.strerror)
         size = st.st_size if not stat.S_ISDIR(st.st_mode) else ""
         self.row.emit([p, os.path.basename(p) or p, type_text(st), size, fmt_time(st.st_mtime),
                        fmt_time(st.st_atime), fmt_time(st.st_ctime), perm_text(st), owner_of(st),
@@ -752,7 +853,7 @@ class SizeWorker(QThread):
 
 
 class FSModel(QFileSystemModel):
-    EXTRA = ["Permisos", "Propietario"]
+    EXTRA = [_("Permisos"), _("Propietario")]
     bold_links = True
     dim_hidden = True
 
@@ -761,7 +862,7 @@ class FSModel(QFileSystemModel):
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
-            names = ["Nombre", "Tamaño", "Tipo", "Modificado"] + self.EXTRA
+            names = [_("Nombre"), _("Tamaño"), _("Tipo"), _("Modificado")] + self.EXTRA
             if section < len(names):
                 return names[section]
         return super().headerData(section, orientation, role)
@@ -792,7 +893,7 @@ class FSModel(QFileSystemModel):
                 if c is not None:
                     return c
             if role == Qt.ToolTipRole and index.column() == 0 and self.fileInfo(index).isSymLink():
-                return "Enlace simbólico → " + self.fileInfo(index).symLinkTarget()
+                return _("Enlace simbólico → ") + self.fileInfo(index).symLinkTarget()
         return super().data(index, role)
 
     def _hidden_color(self, index):
@@ -821,7 +922,6 @@ def heart_rect(r):
 
 
 def draw_heart(painter, rect, filled, color):
-    from PyQt5.QtCore import QRectF
     x, y, w, h = rect.x(), rect.y(), rect.width(), rect.height()
     p = QPainterPath()
     p.moveTo(x + w / 2, y + h)
@@ -837,7 +937,6 @@ def draw_heart(painter, rect, filled, color):
         painter.setBrush(Qt.NoBrush)
     painter.drawPath(p)
     painter.restore()
-    _ = QRectF
 
 
 class HeartDelegate(QStyledItemDelegate):
@@ -922,7 +1021,7 @@ class HeartMixin:
         if p:
             self.viewport().setCursor(Qt.PointingHandCursor)
             fav = self._hmain.is_favorite(p)
-            self.viewport().setToolTip("Quitar de favoritos" if fav else "Agregar a favoritos")
+            self.viewport().setToolTip(_("Quitar de favoritos") if fav else _("Agregar a favoritos"))
         else:
             self.viewport().unsetCursor()
             self.viewport().setToolTip("")
@@ -1043,7 +1142,7 @@ class FileTab(QWidget):
         self.model.setReadOnly(True)
         self.model.setNameFilterDisables(False)
         self.flat_model = QStandardItemModel(self)
-        self.flat_model.setHorizontalHeaderLabels(["Ruta relativa", "Tamaño", "Tipo", "Modificado", "Permisos", "Propietario"])
+        self.flat_model.setHorizontalHeaderLabels([_("Ruta relativa"), _("Tamaño"), _("Tipo"), _("Modificado"), _("Permisos"), _("Propietario")])
         self.flat_model.setSortRole(Qt.UserRole + 1)
 
         self.view = FileView(self)
@@ -1107,7 +1206,7 @@ class FileTab(QWidget):
         if not os.path.isdir(path):
             return False
         if not os.access(path, os.R_OK | os.X_OK):
-            QMessageBox.warning(self, APP_NAME, f"Sin permiso para abrir:\n{path}")
+            QMessageBox.warning(self, APP_NAME, _("Sin permiso para abrir:\n{path}").format(path=path))
             return False
         if self.flat:
             self.set_flat(False, refresh=False)
@@ -1207,7 +1306,7 @@ class FileTab(QWidget):
         if os.path.isdir(p):
             self.navigate(p)
         else:
-            self.pane.main.audit(f"Abrió el archivo con la aplicación predeterminada: {p}", p)
+            self.pane.main.audit(_("Abrió el archivo con la aplicación predeterminada: {p}").format(p=p), p)
             QDesktopServices.openUrl(QUrl.fromLocalFile(p))
 
     # --- filtros ---
@@ -1293,7 +1392,7 @@ class FileTab(QWidget):
                 bf.setBold(True)
                 bf.setItalic(True)
                 it0.setFont(bf)
-                it0.setToolTip("Enlace simbólico → " + os.readlink(p) if os.path.islink(p) else "")
+                it0.setToolTip(_("Enlace simbólico → ") + os.readlink(p) if os.path.islink(p) else "")
             if FSModel.dim_hidden and any(part.startswith(".") for part in rel.split(os.sep)):
                 for it in row:
                     it.setForeground(QApplication.palette().color(QPalette.Disabled, QPalette.Text))
@@ -1344,11 +1443,11 @@ class FilePane(QFrame):
             return b
 
         st = QStyle
-        tb(std_icon("go-previous", st.SP_ArrowBack), "Atrás (Alt+Izquierda)", lambda: self.tab().go_back())
-        tb(std_icon("go-next", st.SP_ArrowForward), "Adelante (Alt+Derecha)", lambda: self.tab().go_forward())
-        tb(std_icon("go-up", st.SP_ArrowUp), "Subir (Retroceso)", lambda: self.tab().go_up())
-        tb(std_icon("go-home", st.SP_DirHomeIcon), "Carpeta personal", lambda: self.tab().navigate(os.path.expanduser("~")))
-        tb(std_icon("view-refresh", st.SP_BrowserReload), "Actualizar (Ctrl+R)", lambda: self.tab().refresh())
+        tb(std_icon("go-previous", st.SP_ArrowBack), _("Atrás (Alt+Izquierda)"), lambda: self.tab().go_back())
+        tb(std_icon("go-next", st.SP_ArrowForward), _("Adelante (Alt+Derecha)"), lambda: self.tab().go_forward())
+        tb(std_icon("go-up", st.SP_ArrowUp), _("Subir (Retroceso)"), lambda: self.tab().go_up())
+        tb(std_icon("go-home", st.SP_DirHomeIcon), _("Carpeta personal"), lambda: self.tab().navigate(os.path.expanduser("~")))
+        tb(std_icon("view-refresh", st.SP_BrowserReload), _("Actualizar (Ctrl+R)"), lambda: self.tab().refresh())
 
         self.path_edit = QLineEdit()
         comp_model = QFileSystemModel(self)
@@ -1364,7 +1463,7 @@ class FilePane(QFrame):
         self.lock_btn.setCheckable(True)
         self.lock_btn.setAutoRaise(True)
         self.lock_btn.setText("🔓")
-        self.lock_btn.setToolTip("Proteger este panel (solo lectura): bloquea cualquier operación que escriba en la carpeta mostrada")
+        self.lock_btn.setToolTip(_("Proteger este panel (solo lectura): bloquea cualquier operación que escriba en la carpeta mostrada"))
         self.lock_btn.toggled.connect(self._lock_clicked)
         nav.addWidget(self.lock_btn)
         lay.addLayout(nav)
@@ -1378,21 +1477,21 @@ class FilePane(QFrame):
         plus = QToolButton()
         plus.setText("+")
         plus.setAutoRaise(True)
-        plus.setToolTip("Nueva pestaña (Ctrl+T)")
+        plus.setToolTip(_("Nueva pestaña (Ctrl+T)"))
         plus.clicked.connect(lambda: self.add_tab(self.tab().path if self.tabs.count() else os.path.expanduser("~")))
         self.tabs.setCornerWidget(plus, Qt.TopRightCorner)
         lay.addWidget(self.tabs, 1)
 
         frow = QHBoxLayout()
         self.filter_edit = QLineEdit()
-        self.filter_edit.setPlaceholderText("Filtrar (texto o comodines: *.jpg;*.png)")
+        self.filter_edit.setPlaceholderText(_("Filtrar (texto o comodines: *.jpg;*.png)"))
         self.filter_edit.setClearButtonEnabled(True)
         self.filter_edit.textChanged.connect(lambda t: self.tab().set_name_filter(t))
         frow.addWidget(self.filter_edit)
         self.flat_btn = QToolButton()
-        self.flat_btn.setText("Vista plana")
+        self.flat_btn.setText(_("Vista plana"))
         self.flat_btn.setCheckable(True)
-        self.flat_btn.setToolTip("Mostrar todos los archivos de todas las subcarpetas en una sola lista (Ctrl+Shift+F)")
+        self.flat_btn.setToolTip(_("Mostrar todos los archivos de todas las subcarpetas en una sola lista (Ctrl+Shift+F)"))
         self.flat_btn.toggled.connect(self._flat_toggled)
         frow.addWidget(self.flat_btn)
         lay.addLayout(frow)
@@ -1440,7 +1539,7 @@ class FilePane(QFrame):
 
     def _tab_path_changed(self, t, p):
         self.retitle_tab(t)
-        self.main.audit(f"Panel {1 if self is self.main.left else 2}: navegó a {p}", p)
+        self.main.audit(_("Panel {v}: navegó a {p}").format(v=1 if self is self.main.left else 2, p=p), p)
         if t is self.tab():
             self.path_edit.setText(p)
             self.flat_btn.blockSignals(True)
@@ -1470,7 +1569,7 @@ class FilePane(QFrame):
             return
         root = self.main.usb_root_for(t.path)
         self.tabs.setTabText(i, ("🔒 " if root else "") + self._tab_title(t.path))
-        self.tabs.setTabToolTip(i, t.path + ("\n(unidad externa protegida: solo lectura)" if root else ""))
+        self.tabs.setTabToolTip(i, t.path + (_("\n(unidad externa protegida: solo lectura)") if root else ""))
 
     def _selection_changed(self, t):
         if t is self.tab():
@@ -1488,7 +1587,7 @@ class FilePane(QFrame):
         elif os.path.lexists(p):
             self.tab().navigate(os.path.dirname(p), select=os.path.basename(p))
         else:
-            QMessageBox.warning(self, APP_NAME, f"La ruta no existe:\n{p}")
+            QMessageBox.warning(self, APP_NAME, _("La ruta no existe:\n{p}").format(p=p))
             self.path_edit.setText(self.tab().path)
             return
         self.tab().view.setFocus()
@@ -1511,12 +1610,11 @@ class FilePane(QFrame):
         root = self.usb_root()
         if root:
             if QMessageBox.question(self, APP_NAME,
-                                    f"Esta carpeta está en una unidad externa protegida (solo lectura):\n{root}\n\n"
-                                    "¿Quitar la protección de toda la unidad?") != QMessageBox.Yes:
+                                    _("Esta carpeta está en una unidad externa protegida (solo lectura):\n{root}\n\n¿Quitar la protección de toda la unidad?").format(root=root)) != QMessageBox.Yes:
                 self.refresh_lock()
                 return
             self.main.protected_roots.discard(root)
-            self.main.audit(f"Quitó la protección de la unidad {root}", root)
+            self.main.audit(_("Quitó la protección de la unidad {root}").format(root=root), root)
         self.set_locked(False)
         self.main.refresh_locks()
 
@@ -1533,8 +1631,8 @@ class FilePane(QFrame):
         self.lock_btn.blockSignals(False)
         self.lock_btn.setText("🔒" if on else "🔓")
         root = self.usb_root()
-        self.lock_btn.setToolTip(f"Unidad externa protegida (solo lectura): {root}\nClic para quitar la protección" if root else
-                                 "Proteger este panel (solo lectura): bloquea cualquier operación que escriba en la carpeta mostrada")
+        self.lock_btn.setToolTip(_("Unidad externa protegida (solo lectura): {root}\nClic para quitar la protección").format(root=root) if root else
+                                 _("Proteger este panel (solo lectura): bloquea cualquier operación que escriba en la carpeta mostrada"))
         self.update_status()
         self.main.update_active_style()
 
@@ -1567,23 +1665,23 @@ class FilePane(QFrame):
                 pass
         try:
             du = shutil.disk_usage(t.path)
-            free = f"Libre: {human_size(du.free)} de {human_size(du.total)}"
+            free = _("Libre: {v} de {v2}").format(v=human_size(du.free), v2=human_size(du.total))
         except OSError:
             free = ""
         if t.flat:
-            txt = f"Vista plana: {n} archivos"
+            txt = _("Vista plana: {n} archivos").format(n=n)
         else:
-            txt = f"{d} carpetas, {f} archivos"
+            txt = _("{d} carpetas, {f} archivos").format(d=d, f=f)
         if t.hidden_count and not t.show_hidden and not t.flat:
-            txt += f" ({t.hidden_count} ocultos sin mostrar · Ctrl+H)"
+            txt += _(" ({hidden_count} ocultos sin mostrar · Ctrl+H)").format(hidden_count=t.hidden_count)
         if sel:
-            txt += f"  |  {len(sel)} seleccionados ({human_size(selsize)})"
+            txt += _("  |  {n} seleccionados ({v})").format(n=len(sel), v=human_size(selsize))
         txt += f"  |  {free}"
         root = self.usb_root()
         if root:
-            txt = ("🔒 UNIDAD PROTEGIDA" + (" · montada en solo lectura" if mount_is_ro(root) else "") + "  |  " + txt)
+            txt = (_("🔒 UNIDAD PROTEGIDA") + (_(" · montada en solo lectura") if mount_is_ro(root) else "") + "  |  " + txt)
         elif self.locked:
-            txt = "🔒 PROTEGIDO (solo lectura)  |  " + txt
+            txt = _("🔒 PROTEGIDO (solo lectura)  |  ") + txt
         self.status.setText(txt)
 
 
@@ -1593,10 +1691,10 @@ class FilePane(QFrame):
 
 
 class HashDialog(QDialog):
-    HEADERS = ["Ruta", "Nombre", "Tipo", "Tamaño (bytes)", "Modificado (mtime)", "Último acceso (atime)",
-               "Cambio metadatos (ctime)", "Permisos", "Propietario", "MD5", "SHA-1", "SHA-256", "Nota"]
+    HEADERS = [_("Ruta"), _("Nombre"), _("Tipo"), _("Tamaño (bytes)"), _("Modificado (mtime)"), _("Último acceso (atime)"),
+               _("Cambio metadatos (ctime)"), _("Permisos"), _("Propietario"), "MD5", "SHA-1", "SHA-256", _("Nota")]
 
-    def __init__(self, main, paths, title="Hash y listado forense", algos=("md5", "sha1", "sha256"),
+    def __init__(self, main, paths, title=_("Hash y listado forense"), algos=("md5", "sha1", "sha256"),
                  recursive=True, autostart=True):
         super().__init__(main)
         self.main = main
@@ -1613,20 +1711,20 @@ class HashDialog(QDialog):
             cb.setChecked(a in algos)
             self.cbs[a] = cb
             top.addWidget(cb)
-        self.rec = QCheckBox("Incluir subcarpetas")
+        self.rec = QCheckBox(_("Incluir subcarpetas"))
         self.rec.setChecked(recursive)
         top.addWidget(self.rec)
         top.addStretch()
-        self.start_btn = QPushButton("Calcular")
+        self.start_btn = QPushButton(_("Calcular"))
         self.start_btn.clicked.connect(self.start)
         top.addWidget(self.start_btn)
-        self.stop_btn = QPushButton("Detener")
+        self.stop_btn = QPushButton(_("Detener"))
         self.stop_btn.clicked.connect(self.stop)
         self.stop_btn.setEnabled(False)
         top.addWidget(self.stop_btn)
         lay.addLayout(top)
 
-        lay.addWidget(QLabel("Origen: " + "; ".join(self.paths[:5]) + (" …" if len(self.paths) > 5 else "")))
+        lay.addWidget(QLabel(_("Origen: ") + "; ".join(self.paths[:5]) + (" …" if len(self.paths) > 5 else "")))
 
         self.table = QTableWidget(0, len(self.HEADERS))
         self.table.setHorizontalHeaderLabels(self.HEADERS)
@@ -1643,13 +1741,13 @@ class HashDialog(QDialog):
         lay.addWidget(self.status)
 
         bot = QHBoxLayout()
-        for text, slot in (("Exportar CSV…", self.export_csv), ("Exportar reporte HTML…", self.export_html),
-                           ("Exportar .sha256 / .md5…", self.export_sums), ("Copiar seleccionados", self.copy_sel)):
+        for text, slot in ((_("Exportar CSV…"), self.export_csv), (_("Exportar reporte HTML…"), self.export_html),
+                           (_("Exportar .sha256 / .md5…"), self.export_sums), (_("Copiar seleccionados"), self.copy_sel)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             bot.addWidget(b)
         bot.addStretch()
-        close = QPushButton("Cerrar")
+        close = QPushButton(_("Cerrar"))
         close.clicked.connect(self.close)
         bot.addWidget(close)
         lay.addLayout(bot)
@@ -1668,7 +1766,7 @@ class HashDialog(QDialog):
             self.table.setColumnHidden(9 + i, a not in self.algos())
         self.worker = HashWorker(self.paths, self.algos(), self.rec.isChecked())
         self.worker.row.connect(self.add_row)
-        self.worker.status.connect(lambda p: self.status.setText(f"Procesando: {p}"))
+        self.worker.status.connect(lambda p: self.status.setText(_("Procesando: {p}").format(p=p)))
         self.worker.completed.connect(self._finished)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
@@ -1698,9 +1796,9 @@ class HashDialog(QDialog):
     def _finished(self):
         self.start_btn.setEnabled(True)
         self.stop_btn.setEnabled(False)
-        files = sum(1 for r in self.rows if r[2] == "Archivo")
-        total = sum(r[3] for r in self.rows if isinstance(r[3], int) and r[2] == "Archivo")
-        self.status.setText(f"Terminado: {len(self.rows)} elementos, {files} archivos, {human_size(total)}")
+        files = sum(1 for r in self.rows if r[2] == _("Archivo"))
+        total = sum(r[3] for r in self.rows if isinstance(r[3], int) and r[2] == _("Archivo"))
+        self.status.setText(_("Terminado: {n} elementos, {files} archivos, {v}").format(n=len(self.rows), files=files, v=human_size(total)))
         self.table.resizeColumnsToContents()
         if self.table.columnWidth(1) > 350:
             self.table.setColumnWidth(1, 350)
@@ -1711,21 +1809,21 @@ class HashDialog(QDialog):
 
     def _ask_save(self, title, default, filt):
         start = os.path.join(self.main.other_pane().path, default)
-        fn, _ = QFileDialog.getSaveFileName(self, title, start, filt)
+        fn, _f = QFileDialog.getSaveFileName(self, title, start, filt)
         return fn
 
     def _header_lines(self):
-        return [("Perito", self.main.perito), ("Herramienta", f"{APP_NAME} v{APP_VERSION}"),
-                ("Fecha de generación", self.started.strftime("%Y-%m-%d %H:%M:%S %z")),
-                ("Equipo", socket.gethostname()), ("Usuario del sistema", getpass.getuser()),
-                ("Origen", "; ".join(self.paths)),
-                ("Algoritmos", ", ".join(a.upper() for a in self.algos()) or "Ninguno")]
+        return [(_("Perito"), self.main.perito), (_("Herramienta"), f"{APP_NAME} v{APP_VERSION}"),
+                (_("Fecha de generación"), self.started.strftime("%Y-%m-%d %H:%M:%S %z")),
+                (_("Equipo"), socket.gethostname()), (_("Usuario del sistema"), getpass.getuser()),
+                (_("Origen"), "; ".join(self.paths)),
+                (_("Algoritmos"), ", ".join(a.upper() for a in self.algos()) or _("Ninguno"))]
 
     def _visible_cols(self):
         return [c for c in range(len(self.HEADERS)) if c == 0 or not self.table.isColumnHidden(c)]
 
     def export_csv(self):
-        fn = self._ask_save("Exportar CSV", "listado_forense.csv", "CSV (*.csv)")
+        fn = self._ask_save(_("Exportar CSV"), "listado_forense.csv", _("CSV (*.csv)"))
         if not fn:
             return
         cols = self._visible_cols()
@@ -1737,7 +1835,7 @@ class HashDialog(QDialog):
         self._saved(fn)
 
     def export_html(self):
-        fn = self._ask_save("Exportar reporte HTML", "reporte_forense.html", "HTML (*.html)")
+        fn = self._ask_save(_("Exportar reporte HTML"), "reporte_forense.html", _("HTML (*.html)"))
         if not fn:
             return
         cols = self._visible_cols()
@@ -1765,10 +1863,10 @@ th{{background:#e8e8e8;text-align:left}}td.h{{font-family:monospace;word-break:b
             return
         algo = algos[-1]
         if len(algos) > 1:
-            algo, ok = QInputDialog.getItem(self, "Formato", "Algoritmo:", algos, len(algos) - 1, False)
+            algo, ok = QInputDialog.getItem(self, _("Formato"), _("Algoritmo:"), algos, len(algos) - 1, False)
             if not ok:
                 return
-        fn = self._ask_save("Exportar archivo de sumas", f"hashes.{algo}", f"*.{algo}")
+        fn = self._ask_save(_("Exportar archivo de sumas"), f"hashes.{algo}", f"*.{algo}")
         if not fn:
             return
         col = 9 + ALGOS.index(algo)
@@ -1776,10 +1874,10 @@ th{{background:#e8e8e8;text-align:left}}td.h{{font-family:monospace;word-break:b
             for r in self.rows:
                 if r[col]:
                     f.write(f"{r[col]}  {r[0]}\n")
-        self._saved(fn, extra=f"\n\nVerificable con:  {algo}sum -c \"{os.path.basename(fn)}\"")
+        self._saved(fn, extra=_("\n\nVerificable con:  {algo}sum -c \"{v}\"").format(algo=algo, v=os.path.basename(fn)))
 
     def _saved(self, fn, extra=""):
-        QMessageBox.information(self, APP_NAME, f"Guardado en:\n{fn}{extra}")
+        QMessageBox.information(self, APP_NAME, _("Guardado en:\n{fn}{extra}").format(fn=fn, extra=extra))
 
     def copy_sel(self):
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
@@ -1794,20 +1892,20 @@ class VerifyDialog(QDialog):
     def __init__(self, parent, rows):
         super().__init__(parent)
         self.rows = rows
-        self.setWindowTitle("Resultado de copia verificada (SHA-256)")
+        self.setWindowTitle(_("Resultado de copia verificada (SHA-256)"))
         self.resize(1100, 500)
         lay = QVBoxLayout(self)
         bad = sum(1 for r in rows if not r[5])
-        lab = QLabel(f"<b>{len(rows)}</b> archivos copiados — "
-                     + ("<span style='color:green'><b>todos los hashes coinciden</b></span>" if not bad
-                        else f"<span style='color:red'><b>{bad} NO coinciden</b></span>"))
+        lab = QLabel(_("<b>{n}</b> archivos copiados — ").format(n=len(rows))
+                     + (_("<span style='color:green'><b>todos los hashes coinciden</b></span>") if not bad
+                        else _("<span style='color:red'><b>{bad} NO coinciden</b></span>").format(bad=bad)))
         lay.addWidget(lab)
         t = QTableWidget(len(rows), 5)
-        t.setHorizontalHeaderLabels(["Origen", "Destino", "Tamaño", "SHA-256", "Resultado"])
+        t.setHorizontalHeaderLabels([_("Origen"), _("Destino"), _("Tamaño"), "SHA-256", _("Resultado")])
         t.setEditTriggers(QAbstractItemView.NoEditTriggers)
         mono = QFontDatabase.systemFont(QFontDatabase.FixedFont)
         for i, (s, d, size, hs, hd, ok) in enumerate(rows):
-            vals = [s, d, human_size(size), hs if ok else f"{hs} ≠ {hd}", "Coincide" if ok else "NO COINCIDE"]
+            vals = [s, d, human_size(size), hs if ok else f"{hs} ≠ {hd}", _("Coincide") if ok else _("NO COINCIDE")]
             for c, v in enumerate(vals):
                 it = QTableWidgetItem(v)
                 if c == 3:
@@ -1818,24 +1916,24 @@ class VerifyDialog(QDialog):
         t.resizeColumnsToContents()
         lay.addWidget(t, 1)
         b = QHBoxLayout()
-        exp = QPushButton("Exportar CSV…")
+        exp = QPushButton(_("Exportar CSV…"))
         exp.clicked.connect(self.export)
         b.addWidget(exp)
         b.addStretch()
-        c = QPushButton("Cerrar")
+        c = QPushButton(_("Cerrar"))
         c.clicked.connect(self.accept)
         b.addWidget(c)
         lay.addLayout(b)
 
     def export(self):
-        fn, _ = QFileDialog.getSaveFileName(self, "Exportar", "copia_verificada.csv", "CSV (*.csv)")
+        fn, _f = QFileDialog.getSaveFileName(self, _("Exportar"), "copia_verificada.csv", _("CSV (*.csv)"))
         if not fn:
             return
         with open(fn, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
-            w.writerow(["Origen", "Destino", "Tamaño (bytes)", "SHA-256 origen", "SHA-256 destino", "Coincide"])
+            w.writerow([_("Origen"), _("Destino"), _("Tamaño (bytes)"), _("SHA-256 origen"), _("SHA-256 destino"), _("Coincide")])
             for s, d, size, hs, hd, ok in self.rows:
-                w.writerow([s, d, size, hs, hd, "Sí" if ok else "NO"])
+                w.writerow([s, d, size, hs, hd, _("Sí") if ok else _("NO")])
 
 
 class PermissionsDialog(QDialog):
@@ -1845,28 +1943,28 @@ class PermissionsDialog(QDialog):
         super().__init__(main)
         self.main = main
         self.paths = paths
-        self.setWindowTitle("Permisos y propietario")
+        self.setWindowTitle(_("Permisos y propietario"))
         self.setMinimumWidth(680)
         st0 = os.lstat(paths[0])
         mode = stat.S_IMODE(st0.st_mode)
         lay = QVBoxLayout(self)
 
         if len(paths) == 1:
-            info = f"<b>{html.escape(paths[0])}</b><br>Actual: <tt>{stat.filemode(st0.st_mode)}  {mode:04o}</tt>  —  {owner_of(st0)}"
+            info = _("<b>{v}</b><br>Actual: <tt>{v2}  {mode:04o}</tt>  —  {v3}").format(v=html.escape(paths[0]), v2=stat.filemode(st0.st_mode), mode=mode, v3=owner_of(st0))
         else:
-            info = f"<b>{len(paths)} elementos seleccionados</b> (se muestran los permisos del primero)"
+            info = _("<b>{n} elementos seleccionados</b> (se muestran los permisos del primero)").format(n=len(paths))
         il = QLabel(info)
         il.setWordWrap(True)
         lay.addWidget(il)
 
-        gb = QGroupBox("Permisos")
+        gb = QGroupBox(_("Permisos"))
         g = QGridLayout(gb)
-        for c, h in enumerate(["", "Lectura", "Escritura", "Ejecución / Acceso"]):
+        for c, h in enumerate(["", _("Lectura"), _("Escritura"), _("Ejecución / Acceso")]):
             g.addWidget(QLabel(f"<b>{h}</b>"), 0, c)
         self.bits = {}
-        spec = [("Propietario", [stat.S_IRUSR, stat.S_IWUSR, stat.S_IXUSR]),
-                ("Grupo", [stat.S_IRGRP, stat.S_IWGRP, stat.S_IXGRP]),
-                ("Otros", [stat.S_IROTH, stat.S_IWOTH, stat.S_IXOTH])]
+        spec = [(_("Propietario"), [stat.S_IRUSR, stat.S_IWUSR, stat.S_IXUSR]),
+                (_("Grupo"), [stat.S_IRGRP, stat.S_IWGRP, stat.S_IXGRP]),
+                (_("Otros"), [stat.S_IROTH, stat.S_IWOTH, stat.S_IXOTH])]
         for r, (name, bits) in enumerate(spec, 1):
             g.addWidget(QLabel(name), r, 0)
             for c, b in enumerate(bits, 1):
@@ -1876,14 +1974,14 @@ class PermissionsDialog(QDialog):
                 self.bits[b] = cb
                 g.addWidget(cb, r, c, Qt.AlignCenter)
         sp = QHBoxLayout()
-        for b, label in ((stat.S_ISUID, "SetUID"), (stat.S_ISGID, "SetGID"), (stat.S_ISVTX, "Sticky")):
+        for b, label in ((stat.S_ISUID, "SetUID"), (stat.S_ISGID, "SetGID"), (stat.S_ISVTX, _("Sticky"))):
             cb = QCheckBox(label)
             cb.setChecked(bool(mode & b))
             cb.toggled.connect(self._bits_to_octal)
             self.bits[b] = cb
             sp.addWidget(cb)
         g.addLayout(sp, 4, 0, 1, 4)
-        g.addWidget(QLabel("Octal:"), 5, 0)
+        g.addWidget(QLabel(_("Octal:")), 5, 0)
         self.octal = QLineEdit(f"{mode:04o}")
         self.octal.setMaxLength(4)
         self.octal.setFixedWidth(70)
@@ -1895,7 +1993,7 @@ class PermissionsDialog(QDialog):
         lay.addWidget(gb)
 
         presets = QHBoxLayout()
-        presets.addWidget(QLabel("Rápidos:"))
+        presets.addWidget(QLabel(_("Rápidos:")))
         for txt, val in (("644", 0o644), ("664", 0o664), ("600", 0o600), ("755", 0o755),
                          ("775", 0o775), ("700", 0o700), ("444", 0o444)):
             b = QPushButton(txt)
@@ -1904,7 +2002,7 @@ class PermissionsDialog(QDialog):
         presets.addStretch()
         lay.addLayout(presets)
 
-        go = QGroupBox("Propietario y grupo (cambiarlos normalmente requiere administrador)")
+        go = QGroupBox(_("Propietario y grupo (cambiarlos normalmente requiere administrador)"))
         f = QFormLayout(go)
         self.owner = QComboBox()
         self.owner.setEditable(True)
@@ -1917,30 +2015,30 @@ class PermissionsDialog(QDialog):
         self.owner.setCurrentText(cur_o)
         self.group.setCurrentText(cur_g)
         self.orig_owner = (cur_o, cur_g)
-        f.addRow("Propietario:", self.owner)
-        f.addRow("Grupo:", self.group)
+        f.addRow(_("Propietario:"), self.owner)
+        f.addRow(_("Grupo:"), self.group)
         lay.addWidget(go)
 
-        ga = QGroupBox("Aplicar a")
+        ga = QGroupBox(_("Aplicar a"))
         al = QVBoxLayout(ga)
-        self.recursive = QCheckBox("Aplicar también a todo el contenido de las carpetas (recursivo)")
+        self.recursive = QCheckBox(_("Aplicar también a todo el contenido de las carpetas (recursivo)"))
         al.addWidget(self.recursive)
         self.scope = QComboBox()
-        self.scope.addItems(["Archivos y carpetas", "Solo archivos", "Solo carpetas"])
+        self.scope.addItems([_("Archivos y carpetas"), _("Solo archivos"), _("Solo carpetas")])
         self.scope.setEnabled(False)
         self.recursive.toggled.connect(self.scope.setEnabled)
         al.addWidget(self.scope)
-        self.smart_x = QCheckBox("Ejecución inteligente: dar acceso (x) a carpetas, no a archivos")
+        self.smart_x = QCheckBox(_("Ejecución inteligente: dar acceso (x) a carpetas, no a archivos"))
         al.addWidget(self.smart_x)
         lay.addWidget(ga)
 
-        note = QLabel("<i>Nota pericial: cambiar permisos o propietario modifica la fecha ctime de cada elemento.</i>")
+        note = QLabel(_("<i>Nota pericial: cambiar permisos o propietario modifica la fecha ctime de cada elemento.</i>"))
         note.setWordWrap(True)
         lay.addWidget(note)
 
         bb = QDialogButtonBox(QDialogButtonBox.Cancel)
-        self.apply_btn = bb.addButton("Aplicar", QDialogButtonBox.AcceptRole)
-        self.root_btn = bb.addButton("Aplicar como administrador", QDialogButtonBox.ActionRole)
+        self.apply_btn = bb.addButton(_("Aplicar"), QDialogButtonBox.AcceptRole)
+        self.root_btn = bb.addButton(_("Aplicar como administrador"), QDialogButtonBox.ActionRole)
         self.apply_btn.clicked.connect(lambda: self.apply(False))
         self.root_btn.clicked.connect(lambda: self.apply(True))
         bb.rejected.connect(self.reject)
@@ -2015,7 +2113,7 @@ class PermissionsDialog(QDialog):
         if not targets:
             return
         if len(targets) > 1 and QMessageBox.question(
-                self, APP_NAME, f"Se cambiarán los permisos de {len(targets)} elementos. ¿Continuar?") != QMessageBox.Yes:
+                self, APP_NAME, _("Se cambiarán los permisos de {n} elementos. ¿Continuar?").format(n=len(targets))) != QMessageBox.Yes:
             return
         o, g = self.owner.currentText().strip(), self.group.currentText().strip()
         chown = (o, g) != self.orig_owner
@@ -2029,7 +2127,7 @@ class PermissionsDialog(QDialog):
                     uid = pwd.getpwnam(o).pw_uid
                     gid = grp.getgrnam(g).gr_gid
                 except KeyError as e:
-                    QMessageBox.warning(self, APP_NAME, f"Usuario o grupo inexistente: {e}")
+                    QMessageBox.warning(self, APP_NAME, _("Usuario o grupo inexistente: {e}").format(e=e))
                     return
             for p in targets:
                 try:
@@ -2041,22 +2139,22 @@ class PermissionsDialog(QDialog):
         if errors:
             perm = any("Operation not permitted" in e or "Permission denied" in e or "no permitida" in e.lower()
                        for e in errors)
-            msg = "Algunos cambios no se aplicaron:\n\n" + "\n".join(errors[:20])
+            msg = _("Algunos cambios no se aplicaron:\n\n") + "\n".join(errors[:20])
             if len(errors) > 20:
-                msg += f"\n… y {len(errors) - 20} más"
+                msg += _("\n… y {v} más").format(v=len(errors) - 20)
             if perm and not as_root:
-                msg += "\n\n¿Reintentar como administrador?"
+                msg += _("\n\n¿Reintentar como administrador?")
                 if QMessageBox.question(self, APP_NAME, msg) == QMessageBox.Yes:
                     self.apply(True)
                 return
             QMessageBox.warning(self, APP_NAME, msg)
         else:
-            QMessageBox.information(self, APP_NAME, f"Permisos aplicados a {len(targets)} elementos.")
+            QMessageBox.information(self, APP_NAME, _("Permisos aplicados a {n} elementos.").format(n=len(targets)))
             self.accept()
 
     def _apply_root(self, targets, chown, o, g):
         if not shutil.which("pkexec"):
-            return ["No se encontró 'pkexec' para obtener privilegios de administrador."]
+            return [_("No se encontró 'pkexec' para obtener privilegios de administrador.")]
         # Agrupar por modo para minimizar llamadas
         by_mode = {}
         for p in targets:
@@ -2068,11 +2166,11 @@ class PermissionsDialog(QDialog):
                 script.append(f"chmod {m:04o} -- " + " ".join(shlex.quote(p) for p in ps[i:i + 200]))
         if chown:
             for i in range(0, len(targets), 200):
-                script.append(f"chown -h {shlex.quote(o + ':' + g)} -- " +
+                script.append("chown -h " + shlex.quote(o + ':' + g) + " -- " +
                               " ".join(shlex.quote(p) for p in targets[i:i + 200]))
         r = subprocess.run(["pkexec", "sh", "-c", "\n".join(script)], capture_output=True, text=True)
         if r.returncode != 0:
-            return [r.stderr.strip() or f"pkexec terminó con código {r.returncode} (¿cancelado?)"]
+            return [r.stderr.strip() or _("pkexec terminó con código {returncode} (¿cancelado?)").format(returncode=r.returncode)]
         return []
 
 
@@ -2082,7 +2180,7 @@ class PropertiesDialog(QDialog):
         self.main = main
         self.paths = paths
         self.worker = None
-        self.setWindowTitle("Propiedades y metadatos")
+        self.setWindowTitle(_("Propiedades y metadatos"))
         self.setMinimumWidth(640)
         lay = QVBoxLayout(self)
         form = QFormLayout()
@@ -2101,44 +2199,44 @@ class PropertiesDialog(QDialog):
             p = paths[0]
             st = os.lstat(p)
             mime = QMimeDatabase().mimeTypeForFile(p)
-            add("Nombre", os.path.basename(p) or p)
-            add("Ubicación", os.path.dirname(p))
-            add("Tipo", f"{type_text(st)} — {mime.comment()} ({mime.name()})")
+            add(_("Nombre"), os.path.basename(p) or p)
+            add(_("Ubicación"), os.path.dirname(p))
+            add(_("Tipo"), f"{type_text(st)} — {mime.comment()} ({mime.name()})")
             if stat.S_ISLNK(st.st_mode):
-                add("Destino del enlace", os.readlink(p))
+                add(_("Destino del enlace"), os.readlink(p))
             if stat.S_ISDIR(st.st_mode):
-                self.size_lbl = add("Tamaño", "calculando…")
+                self.size_lbl = add(_("Tamaño"), _("calculando…"))
             else:
-                add("Tamaño", f"{human_size(st.st_size)} ({st.st_size:,} bytes)".replace(",", " "))
+                add(_("Tamaño"), _("{v} ({st_size:,} bytes)").format(v=human_size(st.st_size), st_size=st.st_size).replace(",", " "))
             bt = birth_time(p)
-            add("Creación (birth)", fmt_time(bt) if bt else "No registrada por el sistema de archivos")
-            add("Modificación (mtime)", fmt_time(st.st_mtime))
-            add("Último acceso (atime)", fmt_time(st.st_atime))
-            add("Cambio de metadatos (ctime)", fmt_time(st.st_ctime))
-            add("Permisos", perm_text(st)).setFont(mono)
-            add("Propietario:grupo", f"{owner_of(st)}  (UID {st.st_uid}, GID {st.st_gid})")
-            add("Inodo / Enlaces duros", f"{st.st_ino} / {st.st_nlink}")
-            add("Dispositivo", f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
-            acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), ("ejecución", os.X_OK))
+            add(_("Creación (birth)"), fmt_time(bt) if bt else _("No registrada por el sistema de archivos"))
+            add(_("Modificación (mtime)"), fmt_time(st.st_mtime))
+            add(_("Último acceso (atime)"), fmt_time(st.st_atime))
+            add(_("Cambio de metadatos (ctime)"), fmt_time(st.st_ctime))
+            add(_("Permisos"), perm_text(st)).setFont(mono)
+            add(_("Propietario:grupo"), _("{v}  (UID {st_uid}, GID {st_gid})").format(v=owner_of(st), st_uid=st.st_uid, st_gid=st.st_gid))
+            add(_("Inodo / Enlaces duros"), f"{st.st_ino} / {st.st_nlink}")
+            add(_("Dispositivo"), f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
+            acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
                    if os.access(p, f, follow_symlinks=False)]
-            add("Tu acceso", ", ".join(acc) or "ninguno")
+            add(_("Tu acceso"), ", ".join(acc) or "ninguno")
             if stat.S_ISDIR(st.st_mode):
                 self._calc_size([p])
         else:
-            add("Elementos", len(paths))
-            add("Ubicación", os.path.dirname(paths[0]))
-            self.size_lbl = add("Tamaño total", "calculando…")
+            add(_("Elementos"), len(paths))
+            add(_("Ubicación"), os.path.dirname(paths[0]))
+            self.size_lbl = add(_("Tamaño total"), _("calculando…"))
             self._calc_size(paths)
         lay.addLayout(form)
 
         b = QHBoxLayout()
-        for text, slot in (("Editar permisos…", self.edit_perms), ("Calcular hash…", self.do_hash),
-                           ("Copiar al portapapeles", self.copy)):
+        for text, slot in ((_("Editar permisos…"), self.edit_perms), (_("Calcular hash…"), self.do_hash),
+                           (_("Copiar al portapapeles"), self.copy)):
             btn = QPushButton(text)
             btn.clicked.connect(slot)
             b.addWidget(btn)
         b.addStretch()
-        c = QPushButton("Cerrar")
+        c = QPushButton(_("Cerrar"))
         c.clicked.connect(self.accept)
         b.addWidget(c)
         lay.addLayout(b)
@@ -2149,9 +2247,9 @@ class PropertiesDialog(QDialog):
         self.worker.start()
 
     def _size_done(self, t, f, d):
-        txt = f"{human_size(t)} ({t:,} bytes) — {f} archivos, {d} carpetas".replace(",", " ")
+        txt = _("{v} ({t:,} bytes) — {f} archivos, {d} carpetas").format(v=human_size(t), t=t, f=f, d=d).replace(",", " ")
         self.size_lbl.setText(txt)
-        self.lines = [(k, txt if k.startswith("Tamaño") else v) for k, v in self.lines]
+        self.lines = [(k, txt if k.startswith(_("Tamaño")) else v) for k, v in self.lines]
 
     def done(self, r):
         if self.worker and self.worker.isRunning():
@@ -2173,26 +2271,26 @@ class BatchRenameDialog(QDialog):
     def __init__(self, main, paths):
         super().__init__(main)
         self.paths = sorted(paths, key=lambda p: os.path.basename(p).lower())
-        self.setWindowTitle("Renombrado masivo")
+        self.setWindowTitle(_("Renombrado masivo"))
         self.done_pairs = []
         self.resize(900, 560)
         lay = QVBoxLayout(self)
         form = QFormLayout()
         self.tpl = QLineEdit("{nombre}{ext}")
-        form.addRow("Plantilla:", self.tpl)
-        form.addRow("", QLabel("<small>Variables: {nombre} {ext} {n} (contador) {fecha} {hora} (de modificación) {carpeta}</small>"))
+        form.addRow(_("Plantilla:"), self.tpl)
+        form.addRow("", QLabel(_("<small>Variables: {nombre} {ext} {n} (contador) {fecha} {hora} (de modificación) {carpeta}</small>")))
         self.find = QLineEdit()
         self.repl = QLineEdit()
-        self.regex = QCheckBox("Expresión regular")
+        self.regex = QCheckBox(_("Expresión regular"))
         fr = QHBoxLayout()
         fr.addWidget(self.find)
         fr.addWidget(QLabel("→"))
         fr.addWidget(self.repl)
         fr.addWidget(self.regex)
-        form.addRow("Buscar → reemplazar:", fr)
+        form.addRow(_("Buscar → reemplazar:"), fr)
         self.case = QComboBox()
-        self.case.addItems(["Sin cambio", "minúsculas", "MAYÚSCULAS", "Tipo Título"])
-        form.addRow("Mayúsculas:", self.case)
+        self.case.addItems([_("Sin cambio"), _("minúsculas"), _("MAYÚSCULAS"), _("Tipo Título")])
+        form.addRow(_("Mayúsculas:"), self.case)
         nr = QHBoxLayout()
         self.start = QSpinBox()
         self.start.setRange(0, 999999)
@@ -2200,21 +2298,21 @@ class BatchRenameDialog(QDialog):
         self.digits = QSpinBox()
         self.digits.setRange(1, 10)
         self.digits.setValue(3)
-        nr.addWidget(QLabel("Inicio"))
+        nr.addWidget(QLabel(_("Inicio")))
         nr.addWidget(self.start)
-        nr.addWidget(QLabel("Dígitos"))
+        nr.addWidget(QLabel(_("Dígitos")))
         nr.addWidget(self.digits)
         nr.addStretch()
-        form.addRow("Contador {n}:", nr)
+        form.addRow(_("Contador {n}:"), nr)
         lay.addLayout(form)
         self.table = QTableWidget(len(self.paths), 3)
-        self.table.setHorizontalHeaderLabels(["Nombre actual", "Nombre nuevo", "Estado"])
+        self.table.setHorizontalHeaderLabels([_("Nombre actual"), _("Nombre nuevo"), _("Estado")])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         lay.addWidget(self.table, 1)
         bb = QDialogButtonBox(QDialogButtonBox.Cancel)
-        self.ok = bb.addButton("Renombrar", QDialogButtonBox.AcceptRole)
+        self.ok = bb.addButton(_("Renombrar"), QDialogButtonBox.AcceptRole)
         self.ok.clicked.connect(self.apply)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -2246,7 +2344,7 @@ class BatchRenameDialog(QDialog):
                     try:
                         name = re.sub(f, self.repl.text(), name)
                     except re.error as e:
-                        return None, f"Expresión regular inválida: {e}"
+                        return None, _("Expresión regular inválida: {e}").format(e=e)
                 else:
                     name = name.replace(f, self.repl.text())
             c = self.case.currentIndex()
@@ -2273,19 +2371,19 @@ class BatchRenameDialog(QDialog):
             n = names[i]
             d = os.path.dirname(p)
             target = os.path.join(d, n)
-            state = "Sin cambio" if n == os.path.basename(p) else "OK"
+            state = _("Sin cambio") if n == os.path.basename(p) else "OK"
             if not n or n in (".", "..") or "/" in n or "\0" in n:
-                state = "Nombre inválido"
+                state = _("Nombre inválido")
             elif target in seen:
-                state = "Duplicado"
+                state = _("Duplicado")
             elif target != p and os.path.lexists(target) and target not in srcs:
-                state = "Ya existe"
+                state = _("Ya existe")
             seen[target] = i
-            if state not in ("OK", "Sin cambio"):
+            if state not in ("OK", _("Sin cambio")):
                 ok_all = False
             self.table.setItem(i, 1, QTableWidgetItem(n))
             it = QTableWidgetItem(state)
-            it.setForeground(QColor("green" if state == "OK" else ("gray" if state == "Sin cambio" else "red")))
+            it.setForeground(QColor("green" if state == "OK" else ("gray" if state == _("Sin cambio") else "red")))
             self.table.setItem(i, 2, it)
         self.names = names
         self.ok.setEnabled(ok_all)
@@ -2315,7 +2413,7 @@ class BatchRenameDialog(QDialog):
                 except OSError:
                     pass
         if errors:
-            QMessageBox.warning(self, APP_NAME, "Errores:\n" + "\n".join(errors[:20]))
+            QMessageBox.warning(self, APP_NAME, _("Errores:\n") + "\n".join(errors[:20]))
         self.accept()
 
 
@@ -2324,7 +2422,7 @@ class SearchDialog(QDialog):
         super().__init__(main)
         self.main = main
         self.worker = None
-        self.setWindowTitle("Buscar archivos")
+        self.setWindowTitle(_("Buscar archivos"))
         self.resize(950, 560)
         lay = QVBoxLayout(self)
         form = QFormLayout()
@@ -2334,49 +2432,49 @@ class SearchDialog(QDialog):
         br.clicked.connect(self._browse)
         rr.addWidget(self.root)
         rr.addWidget(br)
-        form.addRow("Buscar en:", rr)
+        form.addRow(_("Buscar en:"), rr)
         self.pattern = QLineEdit("*")
-        form.addRow("Nombre (comodines, separar con ;):", self.pattern)
+        form.addRow(_("Nombre (comodines, separar con ;):"), self.pattern)
         self.text = QLineEdit()
-        self.text.setPlaceholderText("opcional — busca dentro del contenido de los archivos")
-        form.addRow("Texto contenido:", self.text)
+        self.text.setPlaceholderText(_("opcional — busca dentro del contenido de los archivos"))
+        form.addRow(_("Texto contenido:"), self.text)
         opts = QHBoxLayout()
-        self.ci = QCheckBox("Ignorar mayúsculas")
+        self.ci = QCheckBox(_("Ignorar mayúsculas"))
         self.ci.setChecked(True)
-        self.hidden = QCheckBox("Incluir ocultos")
+        self.hidden = QCheckBox(_("Incluir ocultos"))
         self.hidden.setChecked(main.show_hidden)
         opts.addWidget(self.ci)
         opts.addWidget(self.hidden)
         opts.addStretch()
-        self.go = QPushButton("Buscar")
+        self.go = QPushButton(_("Buscar"))
         self.go.setDefault(True)
         self.go.clicked.connect(self.toggle)
         opts.addWidget(self.go)
         form.addRow("", opts)
         lay.addLayout(form)
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Nombre", "Carpeta", "Tamaño", "Modificado"])
+        self.table.setHorizontalHeaderLabels([_("Nombre"), _("Carpeta"), _("Tamaño"), _("Modificado")])
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSortingEnabled(True)
         self.table.doubleClicked.connect(self._goto)
         lay.addWidget(self.table, 1)
-        self.status = QLabel("Doble clic en un resultado para ir a él en el panel activo.")
+        self.status = QLabel(_("Doble clic en un resultado para ir a él en el panel activo."))
         lay.addWidget(self.status)
         bot = QHBoxLayout()
-        h = QPushButton("Certificación Digital Hash de resultados…")
+        h = QPushButton(_("Certificación Digital Hash de resultados…"))
         h.clicked.connect(self._hash)
         bot.addWidget(h)
         bot.addStretch()
-        c = QPushButton("Cerrar")
+        c = QPushButton(_("Cerrar"))
         c.clicked.connect(self.close)
         bot.addWidget(c)
         lay.addLayout(bot)
         self.results = []
 
     def _browse(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta", self.root.text())
+        d = QFileDialog.getExistingDirectory(self, _("Carpeta"), self.root.text())
         if d:
             self.root.setText(d)
 
@@ -2386,7 +2484,7 @@ class SearchDialog(QDialog):
             return
         root = self.root.text().strip()
         if not os.path.isdir(root):
-            QMessageBox.warning(self, APP_NAME, "La carpeta no existe.")
+            QMessageBox.warning(self, APP_NAME, _("La carpeta no existe."))
             return
         self.table.setSortingEnabled(False)
         self.table.setRowCount(0)
@@ -2395,9 +2493,9 @@ class SearchDialog(QDialog):
         pats = [p if any(c in p for c in "*?[") else f"*{p}*" for p in pats]
         self.worker = SearchWorker(root, pats, self.text.text(), self.ci.isChecked(), self.hidden.isChecked())
         self.worker.found.connect(self._found)
-        self.worker.status.connect(lambda p: self.status.setText(f"Buscando en: {p}"))
+        self.worker.status.connect(lambda p: self.status.setText(_("Buscando en: {p}").format(p=p)))
         self.worker.completed.connect(self._done)
-        self.go.setText("Detener")
+        self.go.setText(_("Detener"))
         self.worker.start()
 
     def _found(self, p):
@@ -2418,9 +2516,9 @@ class SearchDialog(QDialog):
         self.table.setItem(r, 3, QTableWidgetItem(mt))
 
     def _done(self, n):
-        self.go.setText("Buscar")
+        self.go.setText(_("Buscar"))
         self.table.setSortingEnabled(True)
-        self.status.setText(f"{n} resultados. Doble clic para ir al archivo.")
+        self.status.setText(_("{n} resultados. Doble clic para ir al archivo.").format(n=n))
 
     def _goto(self, idx):
         p = self.table.item(idx.row(), 0).data(Qt.UserRole)
@@ -2443,19 +2541,19 @@ class FavoritesDialog(QDialog):
     def __init__(self, main):
         super().__init__(main)
         self.main = main
-        self.setWindowTitle("Administrar favoritos")
+        self.setWindowTitle(_("Administrar favoritos"))
         self.resize(500, 350)
         lay = QVBoxLayout(self)
         self.lst = QListWidget()
         self.lst.addItems(main.favorites)
         lay.addWidget(self.lst)
         b = QHBoxLayout()
-        for text, slot in (("Subir", lambda: self._move(-1)), ("Bajar", lambda: self._move(1)), ("Quitar", self._remove)):
+        for text, slot in ((_("Subir"), lambda: self._move(-1)), (_("Bajar"), lambda: self._move(1)), (_("Quitar"), self._remove)):
             btn = QPushButton(text)
             btn.clicked.connect(slot)
             b.addWidget(btn)
         b.addStretch()
-        ok = QPushButton("Aceptar")
+        ok = QPushButton(_("Aceptar"))
         ok.clicked.connect(self._ok)
         b.addWidget(ok)
         lay.addLayout(b)
@@ -2539,11 +2637,11 @@ class FavoritesWidget(QWidget):
         if not compact:
             bar = QHBoxLayout()
             bar.setSpacing(2)
-            for text, tip, slot in (("♥ +", "Agregar la carpeta actual del panel activo (Ctrl+D)", lambda: self.main.add_favorite(self.main.active.path)),
-                                    ("✎", "Renombrar: poner un nombre corto al favorito", self.rename_current),
-                                    ("▲", "Subir", lambda: self.move_current(-1)),
-                                    ("▼", "Bajar", lambda: self.move_current(1)),
-                                    ("✕", "Quitar de favoritos", self.remove_current)):
+            for text, tip, slot in (("♥ +", _("Agregar la carpeta actual del panel activo (Ctrl+D)"), lambda: self.main.add_favorite(self.main.active.path)),
+                                    ("✎", _("Renombrar: poner un nombre corto al favorito"), self.rename_current),
+                                    ("▲", _("Subir"), lambda: self.move_current(-1)),
+                                    ("▼", _("Bajar"), lambda: self.move_current(1)),
+                                    ("✕", _("Quitar de favoritos"), self.remove_current)):
                 b = QToolButton()
                 b.setText(text)
                 b.setToolTip(tip)
@@ -2567,7 +2665,7 @@ class FavoritesWidget(QWidget):
         cur = self._path(self.list.currentItem())
         self.list.clear()
         if not self.main.favorites:
-            it = QListWidgetItem("Clic en ♡ junto a una carpeta,\no arrastre carpetas aquí")
+            it = QListWidgetItem(_("Clic en ♡ junto a una carpeta,\no arrastre carpetas aquí"))
             it.setFlags(Qt.NoItemFlags)
             self.list.addItem(it)
             return
@@ -2579,7 +2677,7 @@ class FavoritesWidget(QWidget):
             it = QListWidgetItem(icon, name)
             it.setData(Qt.UserRole, p)
             ok = os.path.isdir(p)
-            it.setToolTip(p + ("" if ok else "\n(no disponible: ¿unidad desconectada?)"))
+            it.setToolTip(p + ("" if ok else _("\n(no disponible: ¿unidad desconectada?)")))
             if not ok:
                 it.setForeground(mono)
                 f = it.font()
@@ -2605,8 +2703,7 @@ class FavoritesWidget(QWidget):
         if not p:
             return
         if not os.path.isdir(p):
-            QMessageBox.information(self, APP_NAME, f"La carpeta no está disponible:\n{p}\n\n"
-                                                    "Puede que la unidad esté desconectada.")
+            QMessageBox.information(self, APP_NAME, _("La carpeta no está disponible:\n{p}\n\nPuede que la unidad esté desconectada.").format(p=p))
             return
         if where == "pestaña":
             self.main.active.add_tab(p)
@@ -2626,8 +2723,8 @@ class FavoritesWidget(QWidget):
         if not p:
             return
         cur = self.main.fav_names.get(p) or os.path.basename(p.rstrip(os.sep)) or p
-        name, ok = QInputDialog.getText(self, "Renombrar favorito",
-                                        f"Nombre para mostrar (la carpeta no se renombra):\n{p}", text=cur)
+        name, ok = QInputDialog.getText(self, _("Renombrar favorito"),
+                                        _("Nombre para mostrar (la carpeta no se renombra):\n{p}").format(p=p), text=cur)
         if ok:
             self.main.set_fav_name(p, name.strip())
 
@@ -2649,16 +2746,16 @@ class FavoritesWidget(QWidget):
         p = self._path(it)
         m = QMenu(self)
         if p:
-            m.addAction("Abrir en el panel activo").triggered.connect(lambda: self.open(it, "activo"))
-            m.addAction("Abrir en una pestaña nueva").triggered.connect(lambda: self.open(it, "pestaña"))
-            m.addAction("Abrir en el otro panel").triggered.connect(lambda: self.open(it, "otro"))
+            m.addAction(_("Abrir en el panel activo")).triggered.connect(lambda: self.open(it, "activo"))
+            m.addAction(_("Abrir en una pestaña nueva")).triggered.connect(lambda: self.open(it, "pestaña"))
+            m.addAction(_("Abrir en el otro panel")).triggered.connect(lambda: self.open(it, "otro"))
             m.addSeparator()
-            m.addAction("Renombrar…").triggered.connect(lambda: self.rename_current(it))
-            m.addAction("Copiar ruta").triggered.connect(lambda: QApplication.clipboard().setText(p))
+            m.addAction(_("Renombrar…")).triggered.connect(lambda: self.rename_current(it))
+            m.addAction(_("Copiar ruta")).triggered.connect(lambda: QApplication.clipboard().setText(p))
             m.addSeparator()
-            m.addAction("Quitar de favoritos").triggered.connect(lambda: self.remove_current(it))
+            m.addAction(_("Quitar de favoritos")).triggered.connect(lambda: self.remove_current(it))
             m.addSeparator()
-        m.addAction("Agregar carpeta actual del panel activo").triggered.connect(
+        m.addAction(_("Agregar carpeta actual del panel activo")).triggered.connect(
             lambda: self.main.add_favorite(self.main.active.path))
         m.exec_(self.list.viewport().mapToGlobal(pos))
 
@@ -2678,15 +2775,15 @@ class PreviewWidget(QWidget):
         nav.setSpacing(2)
         self.prev_btn = QToolButton()
         self.prev_btn.setArrowType(Qt.LeftArrow)
-        self.prev_btn.setToolTip("Archivo anterior del panel activo")
+        self.prev_btn.setToolTip(_("Archivo anterior del panel activo"))
         self.next_btn = QToolButton()
         self.next_btn.setArrowType(Qt.RightArrow)
-        self.next_btn.setToolTip("Archivo siguiente del panel activo")
-        self.only_img = QCheckBox("Solo imágenes")
-        self.only_img.setToolTip("Al usar anterior/siguiente, saltar los archivos que no son imagen")
+        self.next_btn.setToolTip(_("Archivo siguiente del panel activo"))
+        self.only_img = QCheckBox(_("Solo imágenes"))
+        self.only_img.setToolTip(_("Al usar anterior/siguiente, saltar los archivos que no son imagen"))
         open_btn = QToolButton()
-        open_btn.setText("Abrir")
-        open_btn.setToolTip("Abrir con la aplicación predeterminada")
+        open_btn.setText(_("Abrir"))
+        open_btn.setToolTip(_("Abrir con la aplicación predeterminada"))
         open_btn.clicked.connect(lambda: self.current and QDesktopServices.openUrl(QUrl.fromLocalFile(self.current)))
         if main:
             self.prev_btn.clicked.connect(lambda: main.step_file(-1, self.only_img.isChecked()))
@@ -2736,7 +2833,7 @@ class PreviewWidget(QWidget):
         self.pix = None
         if not p:
             self.title.setText("")
-            self.info.setText("Seleccione un archivo para ver su vista previa.")
+            self.info.setText(_("Seleccione un archivo para ver su vista previa."))
             self.meta.setText("")
             self.stack.setCurrentWidget(self.info)
             return
@@ -2747,24 +2844,23 @@ class PreviewWidget(QWidget):
             self.stack.setCurrentWidget(self.info)
             return
         self.title.setText(f"<b>{html.escape(os.path.basename(p) or p)}</b>")
-        self.meta.setText(f"<small>{type_text(st)} · {human_size(st.st_size) if not stat.S_ISDIR(st.st_mode) else ''}<br>"
-                          f"Modificado: {fmt_time(st.st_mtime)}<br>Permisos: <tt>{perm_text(st)}</tt> · {owner_of(st)}</small>")
+        self.meta.setText(_("<small>{v} · {v2}<br>Modificado: {v3}<br>Permisos: <tt>{v4}</tt> · {v5}</small>").format(v=type_text(st), v2=human_size(st.st_size) if not stat.S_ISDIR(st.st_mode) else '', v3=fmt_time(st.st_mtime), v4=perm_text(st), v5=owner_of(st)))
         if stat.S_ISDIR(st.st_mode):
             try:
                 ents = os.listdir(p)
                 d = sum(1 for e in ents if os.path.isdir(os.path.join(p, e)))
-                self.info.setText(f"Carpeta con {d} subcarpetas y {len(ents) - d} archivos.")
+                self.info.setText(_("Carpeta con {d} subcarpetas y {v} archivos.").format(d=d, v=len(ents) - d))
             except OSError as e:
-                self.info.setText(f"No se puede leer: {e.strerror}")
+                self.info.setText(_("No se puede leer: {strerror}").format(strerror=e.strerror))
             self.stack.setCurrentWidget(self.info)
             return
         if not stat.S_ISREG(st.st_mode):
-            self.info.setText("Sin vista previa para este tipo de elemento.")
+            self.info.setText(_("Sin vista previa para este tipo de elemento."))
             self.stack.setCurrentWidget(self.info)
             return
         if self.main and self.main.preview_excluded(p):
-            self.info.setText("Este tipo de archivo o ruta está en la lista de exclusión del visor\n"
-                              "(Preferencias → Visor). Se omite la lectura.")
+            self.info.setText(_("Este tipo de archivo o ruta está en la lista de exclusión del visor\n"
+                              "(Preferencias → Visor). Se omite la lectura."))
             self.stack.setCurrentWidget(self.info)
             return
         reader = QImageReader(p)
@@ -2782,15 +2878,15 @@ class PreviewWidget(QWidget):
             with open_noatime(p) as f:
                 data = f.read(256 * 1024)
         except OSError as e:
-            self.info.setText(f"No se puede leer: {e.strerror}")
+            self.info.setText(_("No se puede leer: {strerror}").format(strerror=e.strerror))
             self.stack.setCurrentWidget(self.info)
             return
         is_text = mime.inherits("text/plain") or (b"\0" not in data[:8192] and self._decodes(data))
         if is_text:
             self.text.setPlainText(data.decode("utf-8", errors="replace") +
-                                   ("\n\n[… vista previa limitada a 256 KB …]" if st.st_size > len(data) else ""))
+                                   (_("\n\n[… vista previa limitada a 256 KB …]") if st.st_size > len(data) else ""))
         else:
-            self.text.setPlainText(f"[{mime.comment()} — {mime.name()}]  Vista hexadecimal (primeros 4 KB)\n\n"
+            self.text.setPlainText(_("[{v} — {v2}]  Vista hexadecimal (primeros 4 KB)\n\n").format(v=mime.comment(), v2=mime.name())
                                    + self._hex(data[:4096]))
         self.stack.setCurrentWidget(self.text)
 
@@ -2841,15 +2937,15 @@ class ExifWorker(QThread):
                 try:
                     from PIL import Image, ExifTags
                     with Image.open(self.path) as im:
-                        rows.append(("Imagen: formato", f"{im.format} {im.size[0]}×{im.size[1]} {im.mode}"))
+                        rows.append((_("Imagen: formato"), f"{im.format} {im.size[0]}×{im.size[1]} {im.mode}"))
                         for k, v in (im.getexif() or {}).items():
-                            rows.append((f"EXIF: {ExifTags.TAGS.get(k, k)}", str(v)[:300]))
+                            rows.append((_("EXIF: {v}").format(v=ExifTags.TAGS.get(k, k)), str(v)[:300]))
                 except Exception:
                     pass
-                rows.append(("Aviso", "Para ver todos los metadatos internos instale exiftool:\n"
-                                      "sudo apt install libimage-exiftool-perl"))
+                rows.append((_("Aviso"), _("Para ver todos los metadatos internos instale exiftool:\n"
+                                      "sudo apt install libimage-exiftool-perl")))
         except Exception as e:  # noqa
-            rows.append(("Error", str(e)))
+            rows.append((_("Error"), str(e)))
         self.result.emit(self.token, rows)
 
 
@@ -2920,10 +3016,10 @@ class PropsPanel(_PanelBase):
         lay.addLayout(self.form)
         lay.addStretch()
         b = QHBoxLayout()
-        e = QPushButton("Editar permisos…")
+        e = QPushButton(_("Editar permisos…"))
         e.clicked.connect(lambda: self.main.edit_permissions(self.paths))
-        f = QPushButton("Completo…")
-        f.setToolTip("Propiedades y metadatos en ventana (Alt+Enter)")
+        f = QPushButton(_("Completo…"))
+        f.setToolTip(_("Propiedades y metadatos en ventana (Alt+Enter)"))
         f.clicked.connect(lambda: self.paths and PropertiesDialog(self.main, self.paths).exec_())
         b.addWidget(e)
         b.addWidget(f)
@@ -2956,31 +3052,31 @@ class PropsPanel(_PanelBase):
             try:
                 st = os.lstat(p)
             except OSError as e:
-                self._add("Error", e.strerror)
+                self._add(_("Error"), e.strerror)
                 return
             mime = QMimeDatabase().mimeTypeForFile(p)
-            self._add("Nombre", os.path.basename(p) or p)
-            self._add("Ubicación", os.path.dirname(p) or "/")
-            self._add("Tipo", f"{type_text(st)} — {mime.comment()}")
+            self._add(_("Nombre"), os.path.basename(p) or p)
+            self._add(_("Ubicación"), os.path.dirname(p) or "/")
+            self._add(_("Tipo"), f"{type_text(st)} — {mime.comment()}")
             if stat.S_ISLNK(st.st_mode):
-                self._add("Apunta a", os.readlink(p))
+                self._add(_("Apunta a"), os.readlink(p))
             if stat.S_ISDIR(st.st_mode):
-                self.size_lbl = self._add("Tamaño", "calculando…")
+                self.size_lbl = self._add(_("Tamaño"), _("calculando…"))
             else:
-                self._add("Tamaño", f"{human_size(st.st_size)}  ({st.st_size:,} bytes)".replace(",", " "))
-            self._add("Modificado", fmt_time(st.st_mtime))
-            self._add("Permisos", perm_text(st), mono=True)
-            self._add("Propietario", owner_of(st))
-            acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), ("ejecución", os.X_OK))
+                self._add(_("Tamaño"), _("{v}  ({st_size:,} bytes)").format(v=human_size(st.st_size), st_size=st.st_size).replace(",", " "))
+            self._add(_("Modificado"), fmt_time(st.st_mtime))
+            self._add(_("Permisos"), perm_text(st), mono=True)
+            self._add(_("Propietario"), owner_of(st))
+            acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
                    if os.access(p, f, follow_symlinks=False)]
-            self._add("Tu acceso", ", ".join(acc) or "ninguno")
-            self._add("Protegido", "Sí (panel en solo lectura)" if self.main.protected(p) else "No")
+            self._add(_("Tu acceso"), ", ".join(acc) or "ninguno")
+            self._add(_("Protegido"), _("Sí (panel en solo lectura)") if self.main.protected(p) else _("No"))
             if stat.S_ISDIR(st.st_mode):
                 self._size([p])
         else:
-            self._add("Elementos", len(self.paths))
-            self._add("Ubicación", os.path.dirname(self.paths[0]))
-            self.size_lbl = self._add("Tamaño total", "calculando…")
+            self._add(_("Elementos"), len(self.paths))
+            self._add(_("Ubicación"), os.path.dirname(self.paths[0]))
+            self.size_lbl = self._add(_("Tamaño total"), _("calculando…"))
             self._size(self.paths)
 
     def _size(self, paths):
@@ -2991,7 +3087,7 @@ class PropsPanel(_PanelBase):
 
     def _size_done(self, tok, t, f, d):
         if tok == self.token and self.size_lbl:
-            self.size_lbl.setText(f"{human_size(t)}  ({t:,} bytes)\n{f} archivos, {d} carpetas".replace(",", " "))
+            self.size_lbl.setText(_("{v}  ({t:,} bytes)\n{f} archivos, {d} carpetas").format(v=human_size(t), t=t, f=f, d=d).replace(",", " "))
 
 
 class MetaPanel(_PanelBase):
@@ -3000,7 +3096,7 @@ class MetaPanel(_PanelBase):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
         self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["Campo", "Valor"])
+        self.table.setHorizontalHeaderLabels([_("Campo"), _("Valor")])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Interactive)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.setColumnWidth(0, 170)
@@ -3011,14 +3107,14 @@ class MetaPanel(_PanelBase):
         self.table.setAlternatingRowColors(True)
         lay.addWidget(self.table, 1)
         b = QHBoxLayout()
-        self.exif_cb = QCheckBox("Metadatos internos (exiftool)")
+        self.exif_cb = QCheckBox(_("Metadatos internos (exiftool)"))
         self.exif_cb.setChecked(True)
         self.exif_cb.toggled.connect(lambda: self.show_path(self.path, force=True))
         b.addWidget(self.exif_cb)
         b.addStretch()
-        c = QPushButton("Copiar")
+        c = QPushButton(_("Copiar"))
         c.clicked.connect(self.copy)
-        x = QPushButton("Exportar TXT…")
+        x = QPushButton(_("Exportar TXT…"))
         x.clicked.connect(self.export)
         b.addWidget(c)
         b.addWidget(x)
@@ -3056,45 +3152,45 @@ class MetaPanel(_PanelBase):
         try:
             st = os.lstat(p)
         except OSError as e:
-            self._row("Error", e.strerror)
+            self._row(_("Error"), e.strerror)
             return
-        self._row("Sistema de archivos", "", section=True)
-        self._row("Archivo", p)
+        self._row(_("Sistema de archivos"), "", section=True)
+        self._row(_("Archivo"), p)
         bt = birth_time(p)
-        self._row("Creación (birth)", fmt_time(bt) if bt else "No registrada")
-        self._row("Modificación (mtime)", fmt_time(st.st_mtime))
-        self._row("Último acceso (atime)", fmt_time(st.st_atime))
-        self._row("Cambio de metadatos (ctime)", fmt_time(st.st_ctime))
+        self._row(_("Creación (birth)"), fmt_time(bt) if bt else _("No registrada"))
+        self._row(_("Modificación (mtime)"), fmt_time(st.st_mtime))
+        self._row(_("Último acceso (atime)"), fmt_time(st.st_atime))
+        self._row(_("Cambio de metadatos (ctime)"), fmt_time(st.st_ctime))
         if not stat.S_ISDIR(st.st_mode):
-            self._row("Tamaño (bytes)", f"{st.st_size:,}".replace(",", " "))
-        self._row("Permisos", perm_text(st))
-        self._row("Propietario (UID:GID)", f"{owner_of(st)} ({st.st_uid}:{st.st_gid})")
-        self._row("Inodo / enlaces duros", f"{st.st_ino} / {st.st_nlink}")
-        self._row("Dispositivo", f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
+            self._row(_("Tamaño (bytes)"), f"{st.st_size:,}".replace(",", " "))
+        self._row(_("Permisos"), perm_text(st))
+        self._row(_("Propietario (UID:GID)"), f"{owner_of(st)} ({st.st_uid}:{st.st_gid})")
+        self._row(_("Inodo / enlaces duros"), f"{st.st_ino} / {st.st_nlink}")
+        self._row(_("Dispositivo"), f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
         if stat.S_ISLNK(st.st_mode):
-            self._row("Destino del enlace", os.readlink(p))
+            self._row(_("Destino del enlace"), os.readlink(p))
         if stat.S_ISREG(st.st_mode):
             db = QMimeDatabase()
             by_content = db.mimeTypeForFile(p, QMimeDatabase.MatchContent)
             by_ext = db.mimeTypeForFile(p, QMimeDatabase.MatchExtension)
-            self._row("Firma del archivo", "", section=True)
-            self._row("Tipo por contenido", f"{by_content.comment()} ({by_content.name()})")
-            self._row("Tipo por extensión", f"{by_ext.comment()} ({by_ext.name()})")
+            self._row(_("Firma del archivo"), "", section=True)
+            self._row(_("Tipo por contenido"), f"{by_content.comment()} ({by_content.name()})")
+            self._row(_("Tipo por extensión"), f"{by_ext.comment()} ({by_ext.name()})")
             ext = os.path.splitext(p)[1]
             if ext and by_content.name() != "application/octet-stream" and not (
                     by_content.inherits(by_ext.name()) or by_ext.inherits(by_content.name())):
-                self._row("Coincidencia", "⚠ La extensión NO coincide con el contenido", color="#d35400")
+                self._row(_("Coincidencia"), _("⚠ La extensión NO coincide con el contenido"), color="#d35400")
             else:
-                self._row("Coincidencia", "Correcta / sin discrepancia detectada", color="#27ae60")
+                self._row(_("Coincidencia"), _("Correcta / sin discrepancia detectada"), color="#27ae60")
             try:
                 with open_noatime(p) as f:
                     head = f.read(16)
-                self._row("Primeros 16 bytes", " ".join(f"{x:02x}" for x in head))
+                self._row(_("Primeros 16 bytes"), " ".join(f"{x:02x}" for x in head))
             except OSError:
                 pass
             if self.exif_cb.isChecked() and not self.main.preview_excluded(p):
-                self._row("Metadatos internos", "", section=True)
-                self._row("…", "leyendo…")
+                self._row(_("Metadatos internos"), "", section=True)
+                self._row("…", _("leyendo…"))
                 tok = self.token
                 w = ExifWorker(tok, p)
                 w.result.connect(self._exif)
@@ -3108,7 +3204,7 @@ class MetaPanel(_PanelBase):
             self.table.removeRow(last)
             self.rows.pop()
         if not rows:
-            self._row("(sin metadatos internos)", "")
+            self._row(_("(sin metadatos internos)"), "")
         for k, v in rows:
             self._row(k, v)
 
@@ -3118,13 +3214,13 @@ class MetaPanel(_PanelBase):
     def export(self):
         if not self.path:
             return
-        fn, _ = QFileDialog.getSaveFileName(self, "Exportar metadatos",
+        fn, _f = QFileDialog.getSaveFileName(self, _("Exportar metadatos"),
                                             os.path.join(self.main.other_pane().path, os.path.basename(self.path) + "_metadatos.txt"),
-                                            "Texto (*.txt)")
+                                            _("Texto (*.txt)"))
         if fn:
             with open(fn, "w", encoding="utf-8") as f:
-                f.write(f"Metadatos generados por {APP_NAME} — {self.main.perito}\n")
-                f.write(f"Fecha: {datetime.datetime.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %z')}\n\n")
+                f.write(_("Metadatos generados por {APP_NAME} — {perito}\n").format(APP_NAME=APP_NAME, perito=self.main.perito))
+                f.write(_("Fecha: {v}\n\n").format(v=datetime.datetime.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %z')))
                 f.write("\n".join(f"{k}: {v}" if v else f"\n== {k} ==" for k, v in self.rows) + "\n")
 
 
@@ -3135,7 +3231,7 @@ class HashPanel(_PanelBase):
         self.worker = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
-        self.name = QLabel("Seleccione un archivo")
+        self.name = QLabel(_("Seleccione un archivo"))
         self.name.setWordWrap(True)
         lay.addWidget(self.name)
         opts = QHBoxLayout()
@@ -3147,11 +3243,11 @@ class HashPanel(_PanelBase):
             opts.addWidget(cb)
         opts.addStretch()
         lay.addLayout(opts)
-        self.auto = QCheckBox("Calcular automáticamente al seleccionar")
-        self.auto.setToolTip("Solo archivos hasta el tamaño fijado en Preferencias")
+        self.auto = QCheckBox(_("Calcular automáticamente al seleccionar"))
+        self.auto.setToolTip(_("Solo archivos hasta el tamaño fijado en Preferencias"))
         self.auto.setChecked(True)
         lay.addWidget(self.auto)
-        self.go = QPushButton("Calcular")
+        self.go = QPushButton(_("Calcular"))
         self.go.clicked.connect(lambda: self.calc(self.path))
         lay.addWidget(self.go)
         self.bar = QProgressBar_()
@@ -3166,17 +3262,17 @@ class HashPanel(_PanelBase):
             self.out[a] = le
             f.addRow(label + ":", le)
         self.cmp = QLineEdit()
-        self.cmp.setPlaceholderText("Pegue un hash para compararlo")
+        self.cmp.setPlaceholderText(_("Pegue un hash para compararlo"))
         self.cmp.textChanged.connect(self._compare)
-        f.addRow("Comparar:", self.cmp)
+        f.addRow(_("Comparar:"), self.cmp)
         self.cmp_lbl = QLabel("")
         f.addRow("", self.cmp_lbl)
         lay.addLayout(f)
         b = QHBoxLayout()
-        c = QPushButton("Copiar")
+        c = QPushButton(_("Copiar"))
         c.clicked.connect(self.copy)
-        m = QPushButton("Certificación Digital Hash…")
-        m.setToolTip("Abrir la selección en Certificación Digital Hash (todas sus funciones y exportaciones)")
+        m = QPushButton(_("Certificación Digital Hash…"))
+        m.setToolTip(_("Abrir la selección en Certificación Digital Hash (todas sus funciones y exportaciones)"))
         m.clicked.connect(self.main.hash_selected)
         b.addWidget(c)
         b.addWidget(m)
@@ -3197,13 +3293,13 @@ class HashPanel(_PanelBase):
         is_file = bool(p) and os.path.isfile(p) and not os.path.islink(p)
         self.go.setEnabled(is_file)
         if not p:
-            self.name.setText("Seleccione un archivo")
+            self.name.setText(_("Seleccione un archivo"))
             return
         try:
             size = os.path.getsize(p) if is_file else 0
         except OSError:
             size = 0
-        self.name.setText(f"<b>{html.escape(os.path.basename(p))}</b>  {human_size(size) if is_file else '(no es un archivo)'}")
+        self.name.setText(f"<b>{html.escape(os.path.basename(p))}</b>  {human_size(size) if is_file else _('(no es un archivo)')}")
         if is_file and self.auto.isChecked() and size <= self.main.prefs["auto_hash_mb"] * CHUNK \
                 and not self.main.preview_excluded(p):
             self.calc(p)
@@ -3228,7 +3324,7 @@ class HashPanel(_PanelBase):
         if tok != self.token:
             return
         if "error" in res:
-            self.name.setText(self.name.text() + f"<br><span style='color:red'>{html.escape(res['error'])}</span>")
+            self.name.setText(self.name.text() + _("<br><span style='color:red'>{v}</span>").format(v=html.escape(res['error'])))
             return
         self.bar.setValue(100)
         for a, v in res.items():
@@ -3243,11 +3339,11 @@ class HashPanel(_PanelBase):
             return
         hit = [a.upper() for a, le in self.out.items() if le.text() and le.text().lower() == t]
         if hit:
-            self.cmp_lbl.setText(f"<span style='color:#27ae60'><b>✔ Coincide ({hit[0]})</b></span>")
+            self.cmp_lbl.setText(_("<span style='color:#27ae60'><b>✔ Coincide ({v})</b></span>").format(v=hit[0]))
         elif any(le.text() for le in self.out.values()):
-            self.cmp_lbl.setText("<span style='color:#c0392b'><b>✘ No coincide</b></span>")
+            self.cmp_lbl.setText(_("<span style='color:#c0392b'><b>✘ No coincide</b></span>"))
         else:
-            self.cmp_lbl.setText("Calcule el hash para comparar")
+            self.cmp_lbl.setText(_("Calcule el hash para comparar"))
 
     def copy(self):
         if self.path:
@@ -3263,14 +3359,50 @@ def QProgressBar_():
     return b
 
 
+class WrapCheck(QWidget):
+    """Casilla cuyo texto se ajusta en varias líneas (los idiomas largos no cortan el diálogo)."""
+    toggled = pyqtSignal(bool)
+
+    def __init__(self, text, parent=None):
+        super().__init__(parent)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        self.box = QCheckBox()
+        self.label = QLabel(text)
+        self.label.setWordWrap(True)
+        self.label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        lay.addWidget(self.box, 0, Qt.AlignTop)
+        lay.addWidget(self.label, 1)
+        self.box.toggled.connect(self.toggled)
+        self.label.mousePressEvent = lambda ev: self.box.toggle() if self.isEnabled() else None
+
+    def isChecked(self):
+        return self.box.isChecked()
+
+    def setChecked(self, on):
+        self.box.setChecked(on)
+
+    def text(self):
+        return self.label.text()
+
+    def setText(self, text):
+        self.label.setText(text)
+
+    def setToolTip(self, tip):
+        super().setToolTip(tip)
+        self.box.setToolTip(tip)
+        self.label.setToolTip(tip)
+
+
 class PreferencesDialog(QDialog):
     def __init__(self, main):
         super().__init__(main)
         self.main = main
         p = main.prefs
-        self.setWindowTitle("Preferencias")
-        self.setMinimumWidth(640)
-        self.resize(720, 760)
+        self.setWindowTitle(_("Preferencias"))
+        self.setMinimumWidth(700)
+        self.resize(900, 780)
         from PyQt5.QtWidgets import QScrollArea
         outer = QVBoxLayout(self)
         sc = QScrollArea()
@@ -3282,87 +3414,95 @@ class PreferencesDialog(QDialog):
         outer.addWidget(sc, 1)
         lay = QVBoxLayout(inner)
 
-        g1 = QGroupBox("Listas de archivos")
+        g0 = QGroupBox(_("Idioma") + " / Language")
+        f0 = QFormLayout(g0)
+        self.language = QComboBox()
+        self.language.addItem(_("Automático (idioma del sistema)"), "auto")
+        for code, (native, _base) in i18n.LANGUAGES.items():
+            self.language.addItem(native, code)
+        i = self.language.findData(main.settings.value("language", "auto") or "auto")
+        self.language.setCurrentIndex(max(i, 0))
+        f0.addRow(_("Idioma de la interfaz:"), self.language)
+        lay.addWidget(g0)
+
+        g1 = QGroupBox(_("Listas de archivos"))
         f1 = QFormLayout(g1)
-        self.expandable = QCheckBox("Carpetas expandibles dentro de los paneles")
+        self.expandable = WrapCheck(_("Carpetas expandibles dentro de los paneles"))
         self.expandable.setChecked(p["expandable"])
         f1.addRow(self.expandable)
         self.expand_indent = QSpinBox()
         self.expand_indent.setRange(8, 60)
         self.expand_indent.setValue(p["expand_indent"])
         self.expand_indent.setSuffix(" px")
-        f1.addRow("Sangría de carpetas expandibles:", self.expand_indent)
+        f1.addRow(_("Sangría de carpetas expandibles:"), self.expand_indent)
         self.row_spacing = QComboBox()
-        self.row_spacing.addItems(["Compacto", "Normal", "Amplio"])
-        self.row_spacing.setCurrentText(p["row_spacing"])
-        f1.addRow("Espaciado de filas:", self.row_spacing)
-        self.bold_links = QCheckBox("Mostrar enlaces simbólicos en negrita")
+        fill_combo(self.row_spacing, [N_("Compacto"), N_("Normal"), N_("Amplio")], p["row_spacing"])
+        f1.addRow(_("Espaciado de filas:"), self.row_spacing)
+        self.bold_links = WrapCheck(_("Mostrar enlaces simbólicos en negrita"))
         self.bold_links.setChecked(p["bold_links"])
         f1.addRow(self.bold_links)
-        self.dim_hidden = QCheckBox("Atenuar archivos ocultos (los que empiezan con «.»)")
+        self.dim_hidden = WrapCheck(_("Atenuar archivos ocultos (los que empiezan con «.»)"))
         self.dim_hidden.setChecked(p["dim_hidden"])
         f1.addRow(self.dim_hidden)
         lay.addWidget(g1)
 
-        g6 = QGroupBox("Favoritos")
+        g6 = QGroupBox(_("Favoritos"))
         f6 = QFormLayout(g6)
         self.fav_heart = QComboBox()
-        self.fav_heart.addItems(FAV_HEART_MODES)
-        self.fav_heart.setCurrentText(p["fav_heart"])
-        f6.addRow("Corazón ♡ junto a las carpetas:", self.fav_heart)
-        self.fav_click = QCheckBox("Abrir el favorito con un solo clic")
+        fill_combo(self.fav_heart, FAV_HEART_MODES, p["fav_heart"])
+        f6.addRow(_("Corazón ♡ junto a las carpetas:"), self.fav_heart)
+        self.fav_click = WrapCheck(_("Abrir el favorito con un solo clic"))
         self.fav_click.setChecked(p["fav_click_opens"])
         f6.addRow(self.fav_click)
-        f6.addRow(self._hint("Favoritos es un panel como los demás: ciérrelo con su ✕, muéstrelo con Ctrl+4 y arrástrelo "
+        f6.addRow(self._hint(_("Favoritos es un panel como los demás: ciérrelo con su ✕, muéstrelo con Ctrl+4 y arrástrelo "
                              "por su título para ponerlo arriba, abajo, a la izquierda, a la derecha o flotante. "
-                             "Ver → Diseño de columnas → «Restablecer diseño actual» lo regresa a su lugar."))
+                             "Ver → Diseño de columnas → «Restablecer diseño actual» lo regresa a su lugar.")))
         lay.addWidget(g6)
 
-        g2 = QGroupBox("Árbol de carpetas")
+        g2 = QGroupBox(_("Árbol de carpetas"))
         f2 = QFormLayout(g2)
         self.tree_indent = QSpinBox()
         self.tree_indent.setRange(8, 60)
         self.tree_indent.setValue(p["tree_indent"])
         self.tree_indent.setSuffix(" px")
-        f2.addRow("Sangría:", self.tree_indent)
+        f2.addRow(_("Sangría:"), self.tree_indent)
         lay.addWidget(g2)
 
-        g3 = QGroupBox("Visor y metadatos — lista de exclusión")
+        g3 = QGroupBox(_("Visor y metadatos — lista de exclusión"))
         v3 = QVBoxLayout(g3)
-        v3.addWidget(self._hint("Un patrón por línea. Se aplica al nombre o a la ruta completa "
+        v3.addWidget(self._hint(_("Un patrón por línea. Se aplica al nombre o a la ruta completa "
                                 "(ej. *.iso, *.E01, *.vmdk, /mnt/evidencia/*). Los archivos excluidos "
-                                "no se leen en el visor, metadatos ni hash automático."))
+                                "no se leen en el visor, metadatos ni hash automático.")))
         self.excl = QPlainTextEdit("\n".join(p["exclusions"]))
         self.excl.setFixedHeight(100)
         v3.addWidget(self.excl)
         lay.addWidget(g3)
 
-        g5 = QGroupBox("Unidades externas: memorias USB, CD/DVD, discos duros y tarjetas")
+        g5 = QGroupBox(_("Unidades externas: memorias USB, CD/DVD, discos duros y tarjetas"))
         f5 = QFormLayout(g5)
-        self.usb_detect = QCheckBox("Detectar unidades externas al conectarlas y abrirlas aquí")
+        self.usb_detect = WrapCheck(_("Detectar unidades externas al conectarlas y abrirlas aquí"))
         self.usb_detect.setChecked(p["usb_detect"])
         f5.addRow(self.usb_detect)
         self.usb_target = QComboBox()
-        self.usb_target.addItems(USB_TARGETS)
-        self.usb_target.setCurrentText(p["usb_target"])
-        f5.addRow("Abrir en (pestaña nueva):", self.usb_target)
-        self.usb_protect = QCheckBox("Proteger la unidad como SOLO LECTURA (predeterminado)")
+        fill_combo(self.usb_target, USB_TARGETS, p["usb_target"])
+        f5.addRow(_("Abrir en (pestaña nueva):"), self.usb_target)
+        self.usb_protect = WrapCheck(_("Proteger la unidad como SOLO LECTURA (predeterminado)"))
         self.usb_protect.setChecked(p["usb_protect"])
         f5.addRow(self.usb_protect)
-        f5.addRow(self._hint("Bloquea dentro de la aplicación cualquier escritura, borrado, renombrado o cambio de "
-                             "permisos en la unidad. Copiar desde la unidad hacia otra carpeta sí se permite."))
-        self.usb_ro = QCheckBox("Montar en solo lectura a nivel sistema (evidencia)")
+        f5.addRow(self._hint(_("Bloquea dentro de la aplicación cualquier escritura, borrado, renombrado o cambio de "
+                             "permisos en la unidad. Copiar desde la unidad hacia otra carpeta sí se permite.")))
+        self.usb_ro = WrapCheck(_("Montar en solo lectura a nivel sistema (evidencia)"))
         self.usb_ro.setChecked(p["usb_ro_mount"])
         f5.addRow(self.usb_ro)
-        f5.addRow(self._hint("Monta la unidad con la opción «ro» del sistema, así ningún programa puede escribir en ella."))
-        self.usb_bg = QCheckBox("Vigilar en segundo plano (iniciar con la sesión)")
-        self.usb_bg.setToolTip("Así la aplicación se abre sola al conectar un USB aunque no la tenga abierta.\n"
-                               "Queda un ícono en la bandeja; para cerrarla del todo use Archivo → Salir (Ctrl+Q).")
+        f5.addRow(self._hint(_("Monta la unidad con la opción «ro» del sistema, así ningún programa puede escribir en ella.")))
+        self.usb_bg = WrapCheck(_("Vigilar en segundo plano (iniciar con la sesión)"))
+        self.usb_bg.setToolTip(_("Así la aplicación se abre sola al conectar un USB aunque no la tenga abierta.\n"
+                               "Queda un ícono en la bandeja; para cerrarla del todo use Archivo → Salir (Ctrl+Q)."))
         self.usb_bg.setChecked(p["usb_background"])
         f5.addRow(self.usb_bg)
-        f5.addRow(self._hint("Se abre sola al conectar un USB aunque no tenga la ventana abierta. Al cerrar la ventana "
-                             "sigue activa (ícono en la bandeja); para cerrarla por completo use Archivo → Salir."))
-        self.usb_nonaut = QCheckBox("No abrir también el explorador de Ubuntu")
+        f5.addRow(self._hint(_("Se abre sola al conectar un USB aunque no tenga la ventana abierta. Al cerrar la ventana "
+                             "sigue activa (ícono en la bandeja); para cerrarla por completo use Archivo → Salir.")))
+        self.usb_nonaut = WrapCheck(_("No abrir también el explorador de Ubuntu"))
         self.usb_nonaut.setChecked(p["usb_no_nautilus"])
         f5.addRow(self.usb_nonaut)
         self.automount_lbl = QLabel()
@@ -3376,36 +3516,36 @@ class PreferencesDialog(QDialog):
         am.addWidget(self.automount_btn)
         f5.addRow(am)
         self._refresh_automount()
-        lay.insertWidget(0, g5)
+        lay.insertWidget(1, g5)
 
-        g7 = QGroupBox("Adquisición forense y bitácoras")
+        g7 = QGroupBox(_("Adquisición forense y bitácoras"))
         f7 = QFormLayout(g7)
-        self.usb_ask = QCheckBox("Al conectar una unidad, preguntar: solo lectura, extracción o copia forense")
+        self.usb_ask = WrapCheck(_("Al conectar una unidad, preguntar: solo lectura, extracción o copia forense"))
         self.usb_ask.setChecked(p["usb_ask"])
         f7.addRow(self.usb_ask)
-        self.log_general = QCheckBox("Registrar bitácora general de toda la actividad")
+        self.log_general = WrapCheck(_("Registrar bitácora general de toda la actividad"))
         self.log_general.setChecked(p["log_general"])
         f7.addRow(self.log_general)
-        f7.addRow(self._hint("La bitácora general registra navegación, apertura de archivos, copias, movimientos, "
+        f7.addRow(self._hint(_("La bitácora general registra navegación, apertura de archivos, copias, movimientos, "
                              "renombrados, eliminaciones, hashes, unidades conectadas y cambios de protección, con "
-                             "fecha, hora y zona horaria. Al cerrarse se guarda su SHA-256."))
+                             "fecha, hora y zona horaria. Al cerrarse se guarda su SHA-256.")))
         lr = QHBoxLayout()
         self.log_dir = QLineEdit(p["log_dir"])
         lb = QPushButton("…")
-        lb.clicked.connect(lambda: self.log_dir.setText(QFileDialog.getExistingDirectory(self, "Carpeta de bitácoras",
+        lb.clicked.connect(lambda: self.log_dir.setText(QFileDialog.getExistingDirectory(self, _("Carpeta de bitácoras"),
                                                                                           self.log_dir.text()) or self.log_dir.text()))
         lr.addWidget(self.log_dir)
         lr.addWidget(lb)
-        f7.addRow("Carpeta de bitácoras:", lr)
-        lay.insertWidget(1, g7)
+        f7.addRow(_("Carpeta de bitácoras:"), lr)
+        lay.insertWidget(2, g7)
 
-        g4 = QGroupBox("Hash")
+        g4 = QGroupBox(_("Hash"))
         f4 = QFormLayout(g4)
         self.auto_mb = QSpinBox()
         self.auto_mb.setRange(0, 100000)
         self.auto_mb.setValue(p["auto_hash_mb"])
         self.auto_mb.setSuffix(" MB")
-        f4.addRow("Cálculo automático hasta:", self.auto_mb)
+        f4.addRow(_("Cálculo automático hasta:"), self.auto_mb)
         lay.addWidget(g4)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -3415,7 +3555,7 @@ class PreferencesDialog(QDialog):
 
     @staticmethod
     def _hint(text):
-        lab = QLabel(f"<small>{text}</small>")
+        lab = QLabel(_("<small>{text}</small>").format(text=text))
         lab.setWordWrap(True)
         lab.setContentsMargins(22, 0, 0, 4)
         return lab
@@ -3423,18 +3563,18 @@ class PreferencesDialog(QDialog):
     def _refresh_automount(self):
         v = gsettings_get(MEDIA_SCHEMA, "automount")
         if v is None:
-            self.automount_lbl.setText("<small>Automontaje del sistema: no disponible (no es GNOME).</small>")
+            self.automount_lbl.setText(_("<small>Automontaje del sistema: no disponible (no es GNOME).</small>"))
             self.automount_btn.hide()
             return
         on = v == "true"
         self.automount_lbl.setText(
-            "<small>Automontaje de Ubuntu: <b>" + ("activado" if on else "DESACTIVADO") + "</b>. "
-            + ("Ubuntu monta el USB en lectura/escritura antes que esta aplicación; si eligió solo lectura "
+            _("<small>Automontaje de Ubuntu: <b>") + (_("activado") if on else _("DESACTIVADO")) + "</b>. "
+            + (_("Ubuntu monta el USB en lectura/escritura antes que esta aplicación; si eligió solo lectura "
                "a nivel sistema, la aplicación lo vuelve a montar enseguida. Para máxima garantía desactívelo: "
-               "así la unidad solo se monta en solo lectura desde aquí."
-               if on else "Las unidades no se montan solas; esta aplicación las monta (en solo lectura si así lo eligió).")
+               "así la unidad solo se monta en solo lectura desde aquí.")
+               if on else _("Las unidades no se montan solas; esta aplicación las monta (en solo lectura si así lo eligió)."))
             + "</small>")
-        self.automount_btn.setText("Desactivar automontaje" if on else "Reactivar automontaje")
+        self.automount_btn.setText(_("Desactivar automontaje") if on else _("Reactivar automontaje"))
 
     def _toggle_automount(self):
         on = gsettings_get(MEDIA_SCHEMA, "automount") == "true"
@@ -3449,7 +3589,7 @@ class PreferencesDialog(QDialog):
         if self.log_general.isChecked() != p["log_general"]:
             self.main.set_general_log(self.log_general.isChecked())
         p["usb_detect"] = self.usb_detect.isChecked()
-        p["usb_target"] = self.usb_target.currentText()
+        p["usb_target"] = self.usb_target.currentData()
         p["usb_protect"] = self.usb_protect.isChecked()
         p["usb_ro_mount"] = self.usb_ro.isChecked()
         p["usb_background"] = self.usb_bg.isChecked()
@@ -3461,15 +3601,18 @@ class PreferencesDialog(QDialog):
         self.main.apply_usb_prefs()
         p["expandable"] = self.expandable.isChecked()
         p["expand_indent"] = self.expand_indent.value()
-        p["row_spacing"] = self.row_spacing.currentText()
+        p["row_spacing"] = self.row_spacing.currentData()
         p["bold_links"] = self.bold_links.isChecked()
         p["dim_hidden"] = self.dim_hidden.isChecked()
         p["tree_indent"] = self.tree_indent.value()
-        p["fav_heart"] = self.fav_heart.currentText()
+        p["fav_heart"] = self.fav_heart.currentData()
         p["fav_click_opens"] = self.fav_click.isChecked()
         p["exclusions"] = [x.strip() for x in self.excl.toPlainText().splitlines() if x.strip()]
         p["auto_hash_mb"] = self.auto_mb.value()
         self.main.apply_prefs()
+        lang = self.language.currentData()
+        if lang != (self.main.settings.value("language", "auto") or "auto"):
+            self.main.set_language(lang)
         self.accept()
 
 
@@ -3528,7 +3671,7 @@ class MainWindow(QMainWindow):
                 if d["mountpoint"]:
                     self.protected_roots.add(d["mountpoint"])
         self.setWindowTitle(APP_TITLE)
-        self.setWindowIcon(std_icon("system-file-manager", QStyle.SP_DirIcon))
+        self.setWindowIcon(app_icon())
         self.resize(1500, 860)
         # Sin widget central: TODOS los paneles son acoplables y se pueden mover a cualquier lado
         self.setDockOptions(QMainWindow.AnimatedDocks | QMainWindow.AllowNestedDocks |
@@ -3540,8 +3683,8 @@ class MainWindow(QMainWindow):
         self.right = FilePane(self, "derecho")
         self.panes = [self.left, self.right]
         self.active = self.left
-        self.left_dock = self._pane_dock("pane1_dock", "Panel 1", self.left)
-        self.right_dock = self._pane_dock("pane2_dock", "Panel 2", self.right)
+        self.left_dock = self._pane_dock("pane1_dock", _("Panel 1"), self.left)
+        self.right_dock = self._pane_dock("pane2_dock", _("Panel 2"), self.right)
 
         # Árbol de carpetas
         self.tree_model = QFileSystemModel(self)
@@ -3556,7 +3699,7 @@ class MainWindow(QMainWindow):
         self.tree.setIndentation(self.prefs["tree_indent"])
         self.tree.setMinimumSize(150, 100)
         self.tree.clicked.connect(lambda i: self.active.tab().navigate(self.tree_model.filePath(i)))
-        self.tree_dock = QDockWidget("Carpetas", self)
+        self.tree_dock = QDockWidget(_("Carpetas"), self)
         self.tree_dock.setObjectName("tree_dock")
         self.tree_dock.setWidget(self.tree)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.tree_dock)
@@ -3566,13 +3709,13 @@ class MainWindow(QMainWindow):
         self.props_panel = PropsPanel(self)
         self.meta_panel = MetaPanel(self)
         self.hash_panel = HashPanel(self)
-        self.preview_dock = self._make_dock("visor_dock", "Visor", self.preview, 220, 150)
-        self.props_dock = self._make_dock("props_dock", "Propiedades", self.props_panel, 220, 110)
-        self.meta_dock = self._make_dock("meta_dock", "Metadatos", self.meta_panel, 220, 110)
-        self.hash_dock = self._make_dock("hash_dock", "Hash", self.hash_panel, 220, 120)
+        self.preview_dock = self._make_dock("visor_dock", _("Visor"), self.preview, 220, 150)
+        self.props_dock = self._make_dock("props_dock", _("Propiedades"), self.props_panel, 220, 110)
+        self.meta_dock = self._make_dock("meta_dock", _("Metadatos"), self.meta_panel, 220, 110)
+        self.hash_dock = self._make_dock("hash_dock", _("Hash"), self.hash_panel, 220, 120)
         self.tool_docks = [self.preview_dock, self.props_dock, self.meta_dock, self.hash_dock]
         self.fav_panel = FavoritesWidget(self)
-        self.fav_dock = QDockWidget("Favoritos", self)
+        self.fav_dock = QDockWidget(_("Favoritos"), self)
         self.fav_dock.setObjectName("fav_dock2")
         self.fav_dock.setWidget(self.fav_panel)
         self.fav_dock.setAllowedAreas(Qt.AllDockWidgetAreas)
@@ -3601,14 +3744,17 @@ class MainWindow(QMainWindow):
         self.usb.gone.connect(self.on_device_gone)
         self.apply_usb_prefs()
         self.apply_log_prefs()
-        old_auto = os.path.expanduser("~/.config/autostart/explorador-dual.desktop")
-        if os.path.exists(old_auto):     # migración desde «Explorador Dual Forense»
-            try:
-                os.remove(old_auto)
-            except OSError:
-                pass
-            if self.prefs["usb_background"]:
-                set_autostart(True)
+        migrated = False
+        for old in ("explorador-dual", "explorador-forense"):   # nombres anteriores del programa
+            old_auto = os.path.expanduser(f"~/.config/autostart/{old}.desktop")
+            if os.path.exists(old_auto):
+                try:
+                    os.remove(old_auto)
+                    migrated = True
+                except OSError:
+                    pass
+        if migrated and self.prefs["usb_background"]:
+            set_autostart(True)
 
     def _pane_dock(self, name, title, pane):
         d = QDockWidget(title, self)
@@ -3637,7 +3783,7 @@ class MainWindow(QMainWindow):
         name = os.path.basename(pane.path.rstrip(os.sep)) or os.sep
         mark = "▶ " if pane is self.active else ""
         lock = " 🔒" if pane.is_protected_view() else ""
-        d.setWindowTitle(f"{mark}Panel {n} — {name}{lock}")
+        d.setWindowTitle(_("{mark}Panel {n} — {name}{lock}").format(mark=mark, n=n, name=name, lock=lock))
 
     def _make_dock(self, name, title, widget, minw, minh):
         d = QDockWidget(title, self)
@@ -3655,11 +3801,11 @@ class MainWindow(QMainWindow):
         return d
 
     # ---------------- diseños ----------------
-    LAYOUTS = [("dos", "2 columnas: dos paneles de archivos"),
-               ("tres_der", "3 columnas: dos paneles + herramientas a la derecha"),
-               ("tres_izq", "3 columnas: herramientas a la izquierda + dos paneles"),
-               ("uno_herr", "2 columnas: un panel + herramientas"),
-               ("vertical", "Paneles arriba/abajo + herramientas a la derecha")]
+    LAYOUTS = [("dos", _("2 columnas: dos paneles de archivos")),
+               ("tres_der", _("3 columnas: dos paneles + herramientas a la derecha")),
+               ("tres_izq", _("3 columnas: herramientas a la izquierda + dos paneles")),
+               ("uno_herr", _("2 columnas: un panel + herramientas")),
+               ("vertical", _("Paneles arriba/abajo + herramientas a la derecha"))]
 
     def apply_layout(self, name):
         """Acomoda todos los paneles según un diseño predefinido (luego se pueden mover libremente)."""
@@ -3738,12 +3884,12 @@ class MainWindow(QMainWindow):
             d.show()
 
     def save_named_layout(self):
-        name, ok = QInputDialog.getText(self, "Guardar diseño", "Nombre del diseño:", text="Mi diseño")
+        name, ok = QInputDialog.getText(self, _("Guardar diseño"), _("Nombre del diseño:"), text=_("Mi diseño"))
         name = name.strip().replace("/", "-")
         if ok and name:
             self.settings.setValue(f"layouts/{name}", self.saveState())
             self.settings.setValue(f"layouts_geom/{name}", self.saveGeometry())
-            self.statusBar().showMessage(f"Diseño guardado: {name}", 4000)
+            self.statusBar().showMessage(_("Diseño guardado: {name}").format(name=name), 4000)
 
     def load_named_layout(self, name):
         st = self.settings.value(f"layouts/{name}")
@@ -3752,10 +3898,10 @@ class MainWindow(QMainWindow):
             if g and not self.isMaximized():
                 self.restoreGeometry(g)
             self.restoreState(st)
-            self.statusBar().showMessage(f"Diseño cargado: {name}", 4000)
+            self.statusBar().showMessage(_("Diseño cargado: {name}").format(name=name), 4000)
 
     def delete_named_layout(self, name):
-        if QMessageBox.question(self, APP_NAME, f"¿Eliminar el diseño «{name}»?") == QMessageBox.Yes:
+        if QMessageBox.question(self, APP_NAME, _("¿Eliminar el diseño «{name}»?").format(name=name)) == QMessageBox.Yes:
             self.settings.remove(f"layouts/{name}")
             self.settings.remove(f"layouts_geom/{name}")
 
@@ -3764,26 +3910,26 @@ class MainWindow(QMainWindow):
         self.settings.beginGroup("layouts")
         names = sorted(self.settings.childKeys())
         self.settings.endGroup()
-        m.addAction("Guardar diseño actual…").triggered.connect(self.save_named_layout)
+        m.addAction(_("Guardar diseño actual…")).triggered.connect(self.save_named_layout)
         if names:
             m.addSeparator()
             for n in names:
                 m.addAction(n).triggered.connect(lambda _, n=n: self.load_named_layout(n))
             m.addSeparator()
-            dm = m.addMenu("Eliminar diseño")
+            dm = m.addMenu(_("Eliminar diseño"))
             for n in names:
                 dm.addAction(n).triggered.connect(lambda _, n=n: self.delete_named_layout(n))
 
     # ---------------- construcción ----------------
     def _build_fkey_toolbar(self):
-        tb = QToolBar("Teclas de función")
+        tb = QToolBar(_("Teclas de función"))
         tb.setObjectName("fkeys")
         tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        keys = [("F2 Renombrar", self.rename), ("F3 Visor", lambda: self.preview_dock.setVisible(not self.preview_dock.isVisible())),
-                ("F4 Permisos", lambda: self.edit_permissions()), ("F5 Copiar", self.copy_other),
-                ("F6 Mover", self.move_other), ("F7 Nueva carpeta", self.new_folder),
-                ("F8 Eliminar", self.delete_trash), ("F9 Terminal", self.terminal_here),
-                ("F10 Hash", self.hash_selected)]
+        keys = [(_("F2 Renombrar"), self.rename), (_("F3 Visor"), lambda: self.preview_dock.setVisible(not self.preview_dock.isVisible())),
+                (_("F4 Permisos"), lambda: self.edit_permissions()), (_("F5 Copiar"), self.copy_other),
+                (_("F6 Mover"), self.move_other), (_("F7 Nueva carpeta"), self.new_folder),
+                (_("F8 Eliminar"), self.delete_trash), (_("F9 Terminal"), self.terminal_here),
+                (_("F10 Hash"), self.hash_selected)]
         for text, slot in keys:
             a = tb.addAction(text)
             a.triggered.connect(lambda _, s=slot: s())
@@ -3792,7 +3938,7 @@ class MainWindow(QMainWindow):
         self.addToolBar(Qt.BottomToolBarArea, tb)
         self.fkey_bar = tb
         self.acts["fkeys"] = tb.toggleViewAction()
-        self.acts["fkeys"].setText("Barra de teclas de función")
+        self.acts["fkeys"].setText(_("Barra de teclas de función"))
         self.view_menu.addAction(self.acts["fkeys"])
 
     def _act(self, menu, text, slot, shortcut=None, icon=None, checkable=False, checked=False):
@@ -3819,83 +3965,83 @@ class MainWindow(QMainWindow):
         mb = self.menuBar()
         A = self.acts = {}
 
-        m = mb.addMenu("&Archivo")
-        A["new_tab"] = self._act(m, "Nueva pestaña", lambda: self.active.add_tab(self.active.path), "Ctrl+T", std_icon("tab-new", S.SP_FileDialogNewFolder))
-        A["close_tab"] = self._act(m, "Cerrar pestaña", lambda: self.active.close_tab(), "Ctrl+W")
+        m = mb.addMenu(_("&Archivo"))
+        A["new_tab"] = self._act(m, _("Nueva pestaña"), lambda: self.active.add_tab(self.active.path), "Ctrl+T", std_icon("tab-new", S.SP_FileDialogNewFolder))
+        A["close_tab"] = self._act(m, _("Cerrar pestaña"), lambda: self.active.close_tab(), "Ctrl+W")
         m.addSeparator()
-        A["new_folder"] = self._act(m, "Nueva carpeta…", self.new_folder, "F7", std_icon("folder-new", S.SP_FileDialogNewFolder))
-        A["new_file"] = self._act(m, "Nuevo archivo vacío…", self.new_file, "Shift+F4", std_icon("document-new", S.SP_FileIcon))
-        A["open"] = self._act(m, "Abrir", self.open_selected)
-        A["terminal"] = self._act(m, "Abrir terminal aquí", self.terminal_here, "F9", std_icon("utilities-terminal", S.SP_ComputerIcon))
+        A["new_folder"] = self._act(m, _("Nueva carpeta…"), self.new_folder, "F7", std_icon("folder-new", S.SP_FileDialogNewFolder))
+        A["new_file"] = self._act(m, _("Nuevo archivo vacío…"), self.new_file, "Shift+F4", std_icon("document-new", S.SP_FileIcon))
+        A["open"] = self._act(m, _("Abrir"), self.open_selected)
+        A["terminal"] = self._act(m, _("Abrir terminal aquí"), self.terminal_here, "F9", std_icon("utilities-terminal", S.SP_ComputerIcon))
         m.addSeparator()
-        self._act(m, "Salir", self.quit_app, "Ctrl+Q")
+        self._act(m, _("Salir"), self.quit_app, "Ctrl+Q")
 
-        m = mb.addMenu("&Editar")
-        A["copy_clip"] = self._act(m, "Copiar", lambda: self.clip(False), "Ctrl+C", std_icon("edit-copy", S.SP_DialogSaveButton))
-        A["cut_clip"] = self._act(m, "Cortar", lambda: self.clip(True), "Ctrl+X", std_icon("edit-cut", S.SP_DialogDiscardButton))
-        A["paste_clip"] = self._act(m, "Pegar", self.paste, "Ctrl+V", std_icon("edit-paste", S.SP_DialogOpenButton))
-        A["copy_path"] = self._act(m, "Copiar ruta completa", self.copy_path, "Ctrl+Shift+C")
-        A["undo"] = self._act(m, "Deshacer último renombrado", self.undo_rename, "Ctrl+Z")
+        m = mb.addMenu(_("&Editar"))
+        A["copy_clip"] = self._act(m, _("Copiar"), lambda: self.clip(False), "Ctrl+C", std_icon("edit-copy", S.SP_DialogSaveButton))
+        A["cut_clip"] = self._act(m, _("Cortar"), lambda: self.clip(True), "Ctrl+X", std_icon("edit-cut", S.SP_DialogDiscardButton))
+        A["paste_clip"] = self._act(m, _("Pegar"), self.paste, "Ctrl+V", std_icon("edit-paste", S.SP_DialogOpenButton))
+        A["copy_path"] = self._act(m, _("Copiar ruta completa"), self.copy_path, "Ctrl+Shift+C")
+        A["undo"] = self._act(m, _("Deshacer último renombrado"), self.undo_rename, "Ctrl+Z")
         m.addSeparator()
-        self._act(m, "Seleccionar todo", lambda: self.active.tab().view.selectAll(), "Ctrl+A")
-        self._act(m, "Invertir selección", self.invert_selection, "Ctrl+I")
-        self._act(m, "Seleccionar por patrón…", self.select_pattern, "Ctrl++")
-        self._act(m, "Deseleccionar todo", lambda: self.active.tab().view.clearSelection(), "Ctrl+Shift+A")
+        self._act(m, _("Seleccionar todo"), lambda: self.active.tab().view.selectAll(), "Ctrl+A")
+        self._act(m, _("Invertir selección"), self.invert_selection, "Ctrl+I")
+        self._act(m, _("Seleccionar por patrón…"), self.select_pattern, "Ctrl++")
+        self._act(m, _("Deseleccionar todo"), lambda: self.active.tab().view.clearSelection(), "Ctrl+Shift+A")
         m.addSeparator()
-        self._act(m, "Ir a ruta…", lambda: (self.active.path_edit.setFocus(), self.active.path_edit.selectAll()), "Ctrl+L")
+        self._act(m, _("Ir a ruta…"), lambda: (self.active.path_edit.setFocus(), self.active.path_edit.selectAll()), "Ctrl+L")
 
-        m = mb.addMenu("&Operaciones")
-        A["copy"] = self._act(m, "Copiar al otro panel", self.copy_other, "F5", std_icon("edit-copy", S.SP_ArrowRight))
-        A["copy_v"] = self._act(m, "Copia verificada con hash (SHA-256)", lambda: self.copy_other(verify=True), "Shift+F5")
-        A["move"] = self._act(m, "Mover al otro panel", self.move_other, "F6", std_icon("go-next", S.SP_ArrowForward))
-        A["rename"] = self._act(m, "Renombrar…", self.rename, "F2")
-        A["batch"] = self._act(m, "Renombrado masivo…", self.batch_rename, "Ctrl+M")
+        m = mb.addMenu(_("&Operaciones"))
+        A["copy"] = self._act(m, _("Copiar al otro panel"), self.copy_other, "F5", std_icon("edit-copy", S.SP_ArrowRight))
+        A["copy_v"] = self._act(m, _("Copia verificada con hash (SHA-256)"), lambda: self.copy_other(verify=True), "Shift+F5")
+        A["move"] = self._act(m, _("Mover al otro panel"), self.move_other, "F6", std_icon("go-next", S.SP_ArrowForward))
+        A["rename"] = self._act(m, _("Renombrar…"), self.rename, "F2")
+        A["batch"] = self._act(m, _("Renombrado masivo…"), self.batch_rename, "Ctrl+M")
         m.addSeparator()
-        A["trash"] = self._act(m, "Enviar a la papelera", self.delete_trash, ["Del", "F8"], std_icon("user-trash", S.SP_TrashIcon))
-        A["delete"] = self._act(m, "Eliminar permanentemente…", self.delete_perm, "Shift+Del")
+        A["trash"] = self._act(m, _("Enviar a la papelera"), self.delete_trash, ["Del", "F8"], std_icon("user-trash", S.SP_TrashIcon))
+        A["delete"] = self._act(m, _("Eliminar permanentemente…"), self.delete_perm, "Shift+Del")
         m.addSeparator()
-        A["perms"] = self._act(m, "Permisos y propietario…", lambda: self.edit_permissions(), "F4", std_icon("document-properties", S.SP_FileDialogDetailedView))
-        A["props"] = self._act(m, "Propiedades y metadatos…", self.properties, "Alt+Return", std_icon("document-properties", S.SP_FileDialogInfoView))
+        A["perms"] = self._act(m, _("Permisos y propietario…"), lambda: self.edit_permissions(), "F4", std_icon("document-properties", S.SP_FileDialogDetailedView))
+        A["props"] = self._act(m, _("Propiedades y metadatos…"), self.properties, "Alt+Return", std_icon("document-properties", S.SP_FileDialogInfoView))
 
-        m = mb.addMenu("&Herramientas forenses")
-        A["hash"] = self._act(m, "Certificación Digital Hash (hash de la selección)…", self.hash_selected, ["F10", "Ctrl+Shift+H"], std_icon("security-high", S.SP_DialogApplyButton))
-        self._act(m, "Certificación Digital Hash (ventana vacía)", lambda: self.open_cdh())
-        A["hash"].setIconText("Certificación Digital Hash")
-        A["listing"] = self._act(m, "Exportar listado de la carpeta (CSV / HTML)…", self.export_listing, "Ctrl+E")
-        A["search"] = self._act(m, "Buscar archivos…", self.search, "Ctrl+F", std_icon("edit-find", S.SP_FileDialogContentsView))
-        A["compare"] = self._act(m, "Comparar paneles (resaltar diferencias)", self.compare, "Ctrl+K")
-        A["lock"] = self._act(m, "Proteger panel activo (solo lectura)", self.toggle_lock, "Ctrl+Shift+L")
+        m = mb.addMenu(_("&Herramientas forenses"))
+        A["hash"] = self._act(m, _("Certificación Digital Hash (hash de la selección)…"), self.hash_selected, ["F10", "Ctrl+Shift+H"], std_icon("security-high", S.SP_DialogApplyButton))
+        self._act(m, _("Certificación Digital Hash (ventana vacía)"), lambda: self.open_cdh())
+        A["hash"].setIconText(_("Certificación Digital Hash"))
+        A["listing"] = self._act(m, _("Exportar listado de la carpeta (CSV / HTML)…"), self.export_listing, "Ctrl+E")
+        A["search"] = self._act(m, _("Buscar archivos…"), self.search, "Ctrl+F", std_icon("edit-find", S.SP_FileDialogContentsView))
+        A["compare"] = self._act(m, _("Comparar paneles (resaltar diferencias)"), self.compare, "Ctrl+K")
+        A["lock"] = self._act(m, _("Proteger panel activo (solo lectura)"), self.toggle_lock, "Ctrl+Shift+L")
         m.addSeparator()
-        A["imaging"] = self._act(m, "Copia forense bit a bit (imagen o clon)…", lambda: self.open_imaging(), "Ctrl+Shift+I")
-        A["extraction"] = self._act(m, "Extracción forense de archivos…", lambda: self.open_extraction(), "Ctrl+Shift+E")
-        A["log_general"] = self._act(m, "Registrar bitácora general de actividad", self.set_general_log,
+        A["imaging"] = self._act(m, _("Copia forense bit a bit (imagen o clon)…"), lambda: self.open_imaging(), "Ctrl+Shift+I")
+        A["extraction"] = self._act(m, _("Extracción forense de archivos…"), lambda: self.open_extraction(), "Ctrl+Shift+E")
+        A["log_general"] = self._act(m, _("Registrar bitácora general de actividad"), self.set_general_log,
                                      checkable=True, checked=self.prefs["log_general"])
-        self._act(m, "Abrir la carpeta de bitácoras y actas", self.open_log_dir)
+        self._act(m, _("Abrir la carpeta de bitácoras y actas"), self.open_log_dir)
         m.addSeparator()
-        self._act(m, "Datos del perito para reportes…", self.set_perito)
+        self._act(m, _("Datos del perito para reportes…"), self.set_perito)
 
-        m = mb.addMenu("&Ver")
+        m = mb.addMenu(_("&Ver"))
         self.view_menu = m
-        A["hidden"] = self._act(m, "Mostrar archivos ocultos", self.set_hidden, "Ctrl+H", checkable=True, checked=self.show_hidden)
-        A["flat"] = self._act(m, "Vista plana (todos los archivos de subcarpetas)", lambda: self.active.flat_btn.toggle(), "Ctrl+Shift+F")
+        A["hidden"] = self._act(m, _("Mostrar archivos ocultos"), self.set_hidden, "Ctrl+H", checkable=True, checked=self.show_hidden)
+        A["flat"] = self._act(m, _("Vista plana (todos los archivos de subcarpetas)"), lambda: self.active.flat_btn.toggle(), "Ctrl+Shift+F")
         A["tree"] = self.tree_dock.toggleViewAction()
-        A["tree"].setText("Árbol de carpetas")
+        A["tree"].setText(_("Árbol de carpetas"))
         A["tree"].setShortcut(QKeySequence("Ctrl+Shift+T"))
         m.addAction(A["tree"])
-        pm = m.addMenu("Paneles")
+        pm = m.addMenu(_("Paneles"))
         for dock, key, sc in ((self.left_dock, "pane1_p", None), (self.right_dock, "pane2_p", None),
                               (self.preview_dock, "preview", "F3"), (self.props_dock, "props_p", "Ctrl+1"),
                               (self.meta_dock, "meta_p", "Ctrl+2"), (self.hash_dock, "hash_p", "Ctrl+3"),
                               (self.fav_dock, "fav_p", "Ctrl+4")):
             A[key] = dock.toggleViewAction()
             if key in ("pane1_p", "pane2_p"):
-                A[key].setText("Panel de archivos " + ("1" if key == "pane1_p" else "2"))
+                A[key].setText(_("Panel de archivos ") + ("1" if key == "pane1_p" else "2"))
             if sc:
                 A[key].setShortcut(QKeySequence(sc))
             pm.addAction(A[key])
         pm.addSeparator()
-        self._act(pm, "Mostrar todos los paneles", self.show_all_docks, "Ctrl+Shift+9")
-        lm = m.addMenu("Diseño de columnas")
+        self._act(pm, _("Mostrar todos los paneles"), self.show_all_docks, "Ctrl+Shift+9")
+        lm = m.addMenu(_("Diseño de columnas"))
         self.layout_group = QActionGroup(self)
         for key, label in self.LAYOUTS:
             a = QAction(label, self, checkable=True)
@@ -3904,49 +4050,59 @@ class MainWindow(QMainWindow):
             self.layout_group.addAction(a)
             lm.addAction(a)
         lm.addSeparator()
-        self._act(lm, "Restablecer diseño actual", lambda: self.apply_layout(self.layout_name), "Ctrl+Shift+0")
-        sm = lm.addMenu("Mis diseños guardados")
+        self._act(lm, _("Restablecer diseño actual"), lambda: self.apply_layout(self.layout_name), "Ctrl+Shift+0")
+        sm = lm.addMenu(_("Mis diseños guardados"))
         sm.aboutToShow.connect(lambda sm=sm: self._fill_saved_layouts(sm))
         lm.addSeparator()
-        A["lock_docks"] = self._act(lm, "Bloquear posición de los paneles", self.set_docks_locked,
+        A["lock_docks"] = self._act(lm, _("Bloquear posición de los paneles"), self.set_docks_locked,
                                     checkable=True, checked=self.settings.value("docks_locked", False, type=bool))
         m.addSeparator()
-        A["refresh"] = self._act(m, "Actualizar", lambda: self.active.tab().refresh(), "Ctrl+R", std_icon("view-refresh", S.SP_BrowserReload))
-        self._act(m, "Intercambiar paneles", self.swap_panes, "Ctrl+U")
-        self._act(m, "Igualar: el otro panel muestra esta carpeta", lambda: self.other_pane().tab().navigate(self.active.path), "Ctrl+=")
-        self._act(m, "Cambiar de panel", self.switch_pane)
-        self._act(m, "Atrás", lambda: self.active.tab().go_back(), "Alt+Left")
-        self._act(m, "Adelante", lambda: self.active.tab().go_forward(), "Alt+Right")
-        self._act(m, "Subir", lambda: self.active.tab().go_up(), "Alt+Up")
+        A["refresh"] = self._act(m, _("Actualizar"), lambda: self.active.tab().refresh(), "Ctrl+R", std_icon("view-refresh", S.SP_BrowserReload))
+        self._act(m, _("Intercambiar paneles"), self.swap_panes, "Ctrl+U")
+        self._act(m, _("Igualar: el otro panel muestra esta carpeta"), lambda: self.other_pane().tab().navigate(self.active.path), "Ctrl+=")
+        self._act(m, _("Cambiar de panel"), self.switch_pane)
+        self._act(m, _("Atrás"), lambda: self.active.tab().go_back(), "Alt+Left")
+        self._act(m, _("Adelante"), lambda: self.active.tab().go_forward(), "Alt+Right")
+        self._act(m, _("Subir"), lambda: self.active.tab().go_up(), "Alt+Up")
         m.addSeparator()
-        tm = m.addMenu("Tema")
+        tm = m.addMenu(_("Tema"))
         g = QActionGroup(self)
-        for t in ("Sistema", "Claro", "Oscuro"):
-            a = QAction(t, self, checkable=True)
+        for t in (N_("Sistema"), N_("Claro"), N_("Oscuro")):
+            a = QAction(_(t), self, checkable=True)
             a.setChecked(t == self.theme)
             a.triggered.connect(lambda _, t=t: self.apply_theme(t))
             g.addAction(a)
             tm.addAction(a)
+        lm = m.addMenu("🌐 " + _("Idioma") + " / Language")
+        lg = QActionGroup(self)
+        cur = self.settings.value("language", "auto") or "auto"
+        for code, label in [("auto", _("Automático (idioma del sistema)"))] + \
+                [(k, v[0]) for k, v in i18n.LANGUAGES.items()]:
+            a = QAction(label, self, checkable=True)
+            a.setChecked(code == cur)
+            a.triggered.connect(lambda _, c=code: self.set_language(c))
+            lg.addAction(a)
+            lm.addAction(a)
         m.addSeparator()
-        self._act(m, "Preferencias…", lambda: PreferencesDialog(self).exec_(), "Ctrl+,")
+        self._act(m, _("Preferencias…"), lambda: PreferencesDialog(self).exec_(), "Ctrl+,")
 
-        self.fav_menu = mb.addMenu("&Favoritos")
+        self.fav_menu = mb.addMenu(_("&Favoritos"))
         self.fav_menu.aboutToShow.connect(self._fill_favorites)
-        self.drives_menu = mb.addMenu("&Unidades")
+        self.drives_menu = mb.addMenu(_("&Unidades"))
         self.drives_menu.aboutToShow.connect(self._fill_drives)
-        A["fav_add"] = self._act(None, "Agregar / quitar de favoritos", self.toggle_favorite_selection, "Ctrl+D")
+        A["fav_add"] = self._act(None, _("Agregar / quitar de favoritos"), self.toggle_favorite_selection, "Ctrl+D")
         self.addAction(A["fav_add"])
 
-        m = mb.addMenu("A&yuda")
-        self._act(m, "Atajos de teclado", self.show_shortcuts, "F1")
-        self._act(m, "Acerca de", self.about)
+        m = mb.addMenu(_("A&yuda"))
+        self._act(m, _("Atajos de teclado"), self.show_shortcuts, "F1")
+        self._act(m, _("Acerca de"), self.about)
 
-        for k, short in (("new_tab", "Pestaña"), ("new_folder", "Carpeta"), ("copy", "Copiar"), ("move", "Mover"),
-                         ("trash", "Papelera"), ("perms", "Permisos"), ("props", "Propiedades"),
-                         ("hash", "Cert. Digital Hash"), ("search", "Buscar"), ("terminal", "Terminal"),
-                         ("refresh", "Actualizar")):
+        for k, short in (("new_tab", _("Pestaña")), ("new_folder", _("Carpeta")), ("copy", _("Copiar")), ("move", _("Mover")),
+                         ("trash", _("Papelera")), ("perms", _("Permisos")), ("props", _("Propiedades")),
+                         ("hash", _("Cert. Digital Hash")), ("search", _("Buscar")), ("terminal", _("Terminal")),
+                         ("refresh", _("Actualizar"))):
             A[k].setIconText(short)
-        tb = QToolBar("Herramientas")
+        tb = QToolBar(_("Herramientas"))
         tb.setObjectName("toolbar")
         tb.setIconSize(QSize(20, 20))
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -3964,7 +4120,7 @@ class MainWindow(QMainWindow):
         self.pane_path_changed(pane)
         self.selection_changed(pane)
         if hasattr(self, "acts"):
-            self.acts["lock"].setText(("Desproteger" if pane.locked else "Proteger") + " panel activo (solo lectura)")
+            self.acts["lock"].setText((_("Desproteger") if pane.locked else _("Proteger")) + _(" panel activo (solo lectura)"))
 
     def update_active_style(self):
         for p in self.panes:
@@ -4069,11 +4225,11 @@ class MainWindow(QMainWindow):
 
     def undo_rename(self):
         if not self.undo_renames:
-            self.statusBar().showMessage("No hay renombrados para deshacer", 3000)
+            self.statusBar().showMessage(_("No hay renombrados para deshacer"), 3000)
             return
         pairs = self.undo_renames.pop()
         if any(self.protected(new) for new, old in pairs):
-            QMessageBox.warning(self, APP_NAME, "No se puede deshacer: la ubicación está protegida.")
+            QMessageBox.warning(self, APP_NAME, _("No se puede deshacer: la ubicación está protegida."))
             self.undo_renames.append(pairs)
             return
         errors = []
@@ -4088,14 +4244,14 @@ class MainWindow(QMainWindow):
         for tmp, old in temps:
             try:
                 if os.path.lexists(old):
-                    raise OSError(0, "ya existe un elemento con el nombre original")
+                    raise OSError(0, _("ya existe un elemento con el nombre original"))
                 os.rename(tmp, old)
             except OSError as e:
                 errors.append(f"{old}: {e.strerror}")
         if errors:
-            QMessageBox.warning(self, APP_NAME, "Deshacer terminó con errores:\n" + "\n".join(errors[:20]))
+            QMessageBox.warning(self, APP_NAME, _("Deshacer terminó con errores:\n") + "\n".join(errors[:20]))
         else:
-            self.statusBar().showMessage(f"Renombrado deshecho ({len(pairs)} elemento/s)", 4000)
+            self.statusBar().showMessage(_("Renombrado deshecho ({n} elemento/s)").format(n=len(pairs)), 4000)
             if len(pairs) == 1 and not self.active.tab().flat:
                 self.active.tab().select_name(os.path.basename(pairs[0][1]))
 
@@ -4147,19 +4303,19 @@ class MainWindow(QMainWindow):
         on = self.prefs["usb_protect"] and self.prefs["usb_detect"]
         n = len([r for r in self.protected_roots if os.path.isdir(r)])
         if on:
-            text = "🛡 Protección de unidades: ACTIVA" + (f" ({n})" if n else "")
-            style = "QToolButton { color: #1e8e3e; font-weight: bold; }"
+            text = _("🛡 Protección de unidades: ACTIVA") + (f" ({n})" if n else "")
+            style = "QToolButton { color: %s; font-weight: bold; }" % ("#4ade80" if getattr(self, "dark", False) else "#166534")
         else:
-            text = "⚠ Protección de unidades: DESACTIVADA"
-            style = "QToolButton { color: #d35400; font-weight: bold; }"
-        tip = ("Protección de unidades externas (memorias USB, CD/DVD, discos duros externos y tarjetas).\n"
-               + ("Al conectar una unidad se abre en solo lectura: no se puede escribir, borrar, mover, "
-                  "renombrar ni cambiar permisos dentro de ella desde esta aplicación.\n"
-                  if on else "Las unidades nuevas NO se protegen al conectarlas.\n")
-               + (f"Unidades protegidas ahora: {n}\n" if n else "")
-               + ("Montaje en solo lectura a nivel sistema: " + ("sí" if self.prefs["usb_ro_mount"] else "no") + "\n")
-               + "Clic para ver cómo funciona, activarla o desactivarla.")
-        for b, t in ((self.shield_btn, text), (self.shield_tb, "🛡 Protección" if on else "⚠ Sin protección")):
+            text = _("⚠ Protección de unidades: DESACTIVADA")
+            style = "QToolButton { color: %s; font-weight: bold; }" % ("#fb923c" if getattr(self, "dark", False) else "#b45309")
+        tip = (_("Protección de unidades externas (memorias USB, CD/DVD, discos duros externos y tarjetas).\n")
+               + (_("Al conectar una unidad se abre en solo lectura: no se puede escribir, borrar, mover, "
+                  "renombrar ni cambiar permisos dentro de ella desde esta aplicación.\n")
+                  if on else _("Las unidades nuevas NO se protegen al conectarlas.\n"))
+               + (_("Unidades protegidas ahora: {n}\n").format(n=n) if n else "")
+               + (_("Montaje en solo lectura a nivel sistema: ") + (_("sí") if self.prefs["usb_ro_mount"] else _("no")) + "\n")
+               + _("Clic para ver cómo funciona, activarla o desactivarla."))
+        for b, t in ((self.shield_btn, text), (self.shield_tb, _("🛡 Protección") if on else _("⚠ Sin protección"))):
             b.setText(t)
             b.setStyleSheet(style)
             b.setToolTip(tip)
@@ -4167,36 +4323,36 @@ class MainWindow(QMainWindow):
     def _fill_shield_menu(self):
         m = self.shield_menu
         m.clear()
-        head = m.addAction("Protección de unidades externas (USB, CD/DVD, discos)")
+        head = m.addAction(_("Protección de unidades externas (USB, CD/DVD, discos)"))
         head.setEnabled(False)
         m.addSeparator()
-        a = m.addAction("Proteger automáticamente al conectar (solo lectura)")
+        a = m.addAction(_("Proteger automáticamente al conectar (solo lectura)"))
         a.setCheckable(True)
         a.setChecked(self.prefs["usb_protect"])
         a.toggled.connect(self.set_auto_protect)
-        b = m.addAction("Además montar en solo lectura a nivel sistema")
+        b = m.addAction(_("Además montar en solo lectura a nivel sistema"))
         b.setCheckable(True)
         b.setChecked(self.prefs["usb_ro_mount"])
         b.toggled.connect(lambda v: (self.prefs.__setitem__("usb_ro_mount", v), self.update_shield()))
-        c = m.addAction("Detectar unidades al conectarlas")
+        c = m.addAction(_("Detectar unidades al conectarlas"))
         c.setCheckable(True)
         c.setChecked(self.prefs["usb_detect"])
         c.toggled.connect(lambda v: (self.prefs.__setitem__("usb_detect", v), self.apply_usb_prefs()))
         m.addSeparator()
-        m.addAction("Proteger ahora todas las unidades conectadas").triggered.connect(self.protect_all_now)
-        m.addAction("Quitar la protección de todas las unidades conectadas…").triggered.connect(self.unprotect_all_now)
+        m.addAction(_("Proteger ahora todas las unidades conectadas")).triggered.connect(self.protect_all_now)
+        m.addAction(_("Quitar la protección de todas las unidades conectadas…")).triggered.connect(self.unprotect_all_now)
         m.addSeparator()
-        m.addAction("¿Cómo funciona y cómo desactivarla?").triggered.connect(self.shield_help)
-        m.addAction("Preferencias de unidades…").triggered.connect(lambda: PreferencesDialog(self).exec_())
+        m.addAction(_("¿Cómo funciona y cómo desactivarla?")).triggered.connect(self.shield_help)
+        m.addAction(_("Preferencias de unidades…")).triggered.connect(lambda: PreferencesDialog(self).exec_())
 
     def set_auto_protect(self, on):
-        self.audit(f"Protección automática de unidades: se solicitó {'ACTIVAR' if on else 'DESACTIVAR'}")
+        self.audit(_("Protección automática de unidades: se solicitó ACTIVAR") if on else _("Protección automática de unidades: se solicitó DESACTIVAR"))
         if not on:
             r = QMessageBox.warning(
                 self, APP_NAME,
-                "Si desactiva la protección automática, las unidades que conecte (USB, CD/DVD, discos) se "
+                _("Si desactiva la protección automática, las unidades que conecte (USB, CD/DVD, discos) se "
                 "abrirán SIN protección y podrá escribir, borrar o modificar archivos en ellas.\n\n"
-                "Con evidencia original esto puede alterar fechas y contenido.\n\n¿Desactivarla de todos modos?",
+                "Con evidencia original esto puede alterar fechas y contenido.\n\n¿Desactivarla de todos modos?"),
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if r != QMessageBox.Yes:
                 self.update_shield()
@@ -4204,7 +4360,7 @@ class MainWindow(QMainWindow):
         self.prefs["usb_protect"] = on
         self.settings.setValue("pref_usb_protect", on)
         self.update_shield()
-        self.statusBar().showMessage("Protección automática de unidades " + ("ACTIVADA" if on else "DESACTIVADA"), 6000)
+        self.statusBar().showMessage(_("Protección automática de unidades ACTIVADA") if on else _("Protección automática de unidades DESACTIVADA"), 6000)
 
     def protect_all_now(self):
         n = 0
@@ -4213,20 +4369,20 @@ class MainWindow(QMainWindow):
                 self.protected_roots.add(d["mountpoint"])
                 n += 1
         self.refresh_locks()
-        self.statusBar().showMessage(f"{n} unidad(es) protegida(s)", 5000)
+        self.statusBar().showMessage(_("{n} unidad(es) protegida(s)").format(n=n), 5000)
 
     def unprotect_all_now(self):
         roots = sorted(self.protected_roots)
         if not roots:
-            QMessageBox.information(self, APP_NAME, "No hay unidades protegidas en este momento.")
+            QMessageBox.information(self, APP_NAME, _("No hay unidades protegidas en este momento."))
             return
-        if QMessageBox.question(self, APP_NAME, "¿Quitar la protección (solo lectura) de estas unidades?\n\n"
+        if QMessageBox.question(self, APP_NAME, _("¿Quitar la protección (solo lectura) de estas unidades?\n\n")
                                 + "\n".join(roots)) == QMessageBox.Yes:
             self.protected_roots.clear()
             self.refresh_locks()
 
     def shield_help(self):
-        QMessageBox.information(self, "Protección de unidades externas", """<h3>🛡 Protección de unidades externas</h3>
+        QMessageBox.information(self, _("Protección de unidades externas"), _("""<h3>🛡 Protección de unidades externas</h3>
 <p>Viene <b>activada de forma predeterminada</b>. Cuando conecta una <b>memoria USB, un CD/DVD, un disco duro
 externo o una tarjeta</b>, la aplicación la abre en una pestaña marcada con 🔒 y la trata como <b>solo lectura</b>.</p>
 <p><b>Qué queda bloqueado dentro de la unidad:</b> crear, copiar o mover hacia ella, borrar, enviar a la papelera,
@@ -4240,7 +4396,7 @@ de Ubuntu.</p>
 <li>Para <b>todas las unidades conectadas</b>: este escudo → <i>Quitar la protección de todas…</i></li>
 <li>Para que las <b>próximas</b> unidades no se protejan: este escudo → desmarque <i>Proteger automáticamente al conectar</i>
 (o en Preferencias → Unidades externas).</li></ul>
-<p><small>La protección de la aplicación no sustituye a un bloqueador de escritura físico.</small></p>""")
+<p><small>La protección de la aplicación no sustituye a un bloqueador de escritura físico.</small></p>"""))
 
     # ---------------- unidades USB ----------------
     def apply_usb_prefs(self):
@@ -4265,8 +4421,8 @@ de Ubuntu.</p>
     def on_usb_inserted(self, d):
         if not self.prefs["usb_detect"]:
             return
-        self.notify("Unidad conectada", usb_label(d))
-        self.audit(f"Unidad conectada: {usb_label(d)}")
+        self.notify(_("Unidad conectada"), usb_label(d))
+        self.audit(_("Unidad conectada: {v}").format(v=usb_label(d)))
         disk = d.get("disk") or d["path"]
         if self.prefs["usb_ask"] and disk not in self.disk_choice:
             if disk not in self.awaiting:
@@ -4278,15 +4434,15 @@ de Ubuntu.</p>
             return
         if d["mountpoint"] or d["fstype"] in UNMOUNTABLE_FS:
             if d["fstype"] in UNMOUNTABLE_FS:
-                self.notify("Unidad conectada", f"{usb_label(d)}\nNo se monta automáticamente ({d['fstype']}).")
+                self.notify(_("Unidad conectada"), _("{v}\nNo se monta automáticamente ({v2}).").format(v=usb_label(d), v2=d['fstype']))
             return
         if self.prefs["usb_ro_mount"] and shutil.which("udisksctl"):
-            self.statusBar().showMessage(f"Montando en solo lectura: {usb_label(d)}…")
+            self.statusBar().showMessage(_("Montando en solo lectura: {v}…").format(v=usb_label(d)))
             self._run_cmd([["udisksctl", "mount", "-b", d["path"], "-o", "ro"]], d, self._mount_done)
 
     def _mount_done(self, d, rc, out):
         if rc != 0 and "already mounted" not in out.lower() and "ya está montad" not in out.lower():
-            self.notify("No se pudo montar en solo lectura", f"{usb_label(d)}\n{out}", warn=True)
+            self.notify(_("No se pudo montar en solo lectura"), f"{usb_label(d)}\n{out}", warn=True)
 
     def on_usb_mounted(self, d):
         if not self.prefs["usb_detect"]:
@@ -4298,7 +4454,7 @@ de Ubuntu.</p>
         if disk in self.imaging_disks or self.disk_choice.get(disk) == "ignorar":
             return
         mp = d["mountpoint"]
-        self.audit(f"Unidad montada en {mp} ({'solo lectura' if mount_is_ro(mp) else 'lectura/escritura'}): {usb_label(d)}")
+        self.audit(_("Unidad montada en {mp} ({v}): {v2}").format(mp=mp, v=_('solo lectura') if mount_is_ro(mp) else 'lectura/escritura', v2=usb_label(d)))
         if self.prefs["usb_protect"]:
             self.protected_roots.add(mp)
             self.refresh_locks()
@@ -4306,7 +4462,7 @@ de Ubuntu.</p>
                 and shutil.which("udisksctl"):
             # Ubuntu la montó en lectura/escritura: volver a montarla en solo lectura
             self.remounting.add(d["path"])
-            self.statusBar().showMessage(f"Volviendo a montar en solo lectura: {usb_label(d)}…")
+            self.statusBar().showMessage(_("Volviendo a montar en solo lectura: {v}…").format(v=usb_label(d)))
             self._run_cmd([["udisksctl", "unmount", "-b", d["path"]],
                            ["udisksctl", "mount", "-b", d["path"], "-o", "ro"]], d, self._remount_done)
             return
@@ -4316,8 +4472,8 @@ de Ubuntu.</p>
     def _remount_done(self, d, rc, out):
         if rc != 0:
             self.remounting.discard(d["path"])
-            self.notify("No se pudo montar en solo lectura",
-                        f"{usb_label(d)}\n{out}\n\nSe abre igualmente con la protección de la aplicación.", warn=True)
+            self.notify(_("No se pudo montar en solo lectura"),
+                        _("{v}\n{out}\n\nSe abre igualmente con la protección de la aplicación.").format(v=usb_label(d), out=out), warn=True)
             cur = (read_usb_devices() or {}).get(d["path"])
             if cur and cur["mountpoint"]:
                 if self.prefs["usb_protect"]:
@@ -4351,13 +4507,13 @@ de Ubuntu.</p>
         t.view.setFocus()
         estado = []
         if mp in self.protected_roots:
-            estado.append("panel protegido")
+            estado.append(_("panel protegido"))
         if mount_is_ro(mp):
-            estado.append("montada en solo lectura")
+            estado.append(_("montada en solo lectura"))
         msg = f"{usb_label(d)}\n{mp}" + (f"\n({', '.join(estado)})" if estado else "")
         if mp in self.protected_roots:
-            msg += "\nPara desactivar la protección: clic en el escudo 🛡 de la barra de estado o en el candado del panel."
-        self.notify("Unidad abierta en modo protegido" if mp in self.protected_roots else "Unidad abierta", msg)
+            msg += _("\nPara desactivar la protección: clic en el escudo 🛡 de la barra de estado o en el candado del panel.")
+        self.notify(_("Unidad abierta en modo protegido") if mp in self.protected_roots else _("Unidad abierta"), msg)
 
     def ask_device_action(self, d):
         """Pregunta qué hacer con la unidad: solo lectura, extracción forense o copia forense."""
@@ -4369,24 +4525,24 @@ de Ubuntu.</p>
         pending = self.awaiting.pop(disk, [])
         if not ok:
             self.disk_choice[disk] = "ignorar"
-            self.audit(f"Unidad ignorada por el usuario: {usb_label(d)}")
+            self.audit(_("Unidad ignorada por el usuario: {v}").format(v=usb_label(d)))
             return
         choice = dlg.choice()
         self.disk_choice[disk] = choice
         if dlg.never.isChecked():
             self.prefs["usb_ask"] = False
             self.settings.setValue("pref_usb_ask", False)
-        names = {"lectura": "Solo lectura", "extraccion": "Extracción forense", "copia": "Copia forense"}
+        names = {"lectura": _("Solo lectura"), "extraccion": _("Extracción forense"), "copia": _("Copia forense")}
         if dlg.log_cb.isChecked():
             self.prefs["log_dir"] = dlg.log_dir.text().strip() or self.prefs["log_dir"]
             info = device_details(disk)
             folder = os.path.join(self.prefs["log_dir"], f"{stamp_now()}_{os.path.basename(disk)}")
-            lg = AuditLog(folder, f"Unidad {usb_label(d)} — {names[choice]}", ["Datos del dispositivo:"] +
+            lg = AuditLog(folder, _("Unidad {v} — {v2}").format(v=usb_label(d), v2=names[choice]), [_("Datos del dispositivo:")] +
                           device_text(info).splitlines(), nombre="bitacora.log")
             self.device_logs[disk] = lg
-            lg.log(f"Opción elegida al conectar: {names[choice]}")
-            self.statusBar().showMessage(f"Bitácora de la unidad en: {lg.path}", 8000)
-        self.audit(f"Opción elegida para {usb_label(d)}: {names[choice]}")
+            lg.log(_("Opción elegida al conectar: {v}").format(v=names[choice]))
+            self.statusBar().showMessage(_("Bitácora de la unidad en: {path}").format(path=lg.path), 8000)
+        self.audit(_("Opción elegida para {v}: {v2}").format(v=usb_label(d), v2=names[choice]))
         if choice == "copia":
             self.open_imaging(preselect=disk)
             return
@@ -4398,7 +4554,7 @@ de Ubuntu.</p>
         else:
             for x in (read_usb_devices() or {}).values():
                 if (x.get("disk") or x["path"]) == disk and x["fstype"] not in UNMOUNTABLE_FS and shutil.which("udisksctl"):
-                    self.statusBar().showMessage(f"Montando en solo lectura: {usb_label(x)}…")
+                    self.statusBar().showMessage(_("Montando en solo lectura: {v}…").format(v=usb_label(x)))
                     self._run_cmd([["udisksctl", "mount", "-b", x["path"], "-o", "ro"]], x, self._mount_done)
         if choice == "extraccion":
             QTimer.singleShot(1500, lambda: self.open_extraction(disk=disk))
@@ -4407,9 +4563,9 @@ de Ubuntu.</p>
         from forense_adquisicion import ImagingDialog
         devs = list((read_usb_devices() or {}).values())
         if not devs:
-            QMessageBox.information(self, APP_NAME, "No hay unidades externas conectadas (USB, CD/DVD, discos o tarjetas).")
+            QMessageBox.information(self, APP_NAME, _("No hay unidades externas conectadas (USB, CD/DVD, discos o tarjetas)."))
             return
-        self.audit("Abrió el diálogo de copia forense bit a bit")
+        self.audit(_("Abrió el diálogo de copia forense bit a bit"))
         dlg = ImagingDialog(self, devs, preselect)
         dlg.exec_()
 
@@ -4422,7 +4578,7 @@ de Ubuntu.</p>
             source = mps[0] if mps else self.active.path
         if disk:
             info = device_details(disk)
-        self.audit(f"Abrió el diálogo de extracción forense para {source}")
+        self.audit(_("Abrió el diálogo de extracción forense para {source}").format(source=source))
         ExtractionDialog(self, source, info).exec_()
 
     # ---------------- bitácoras ----------------
@@ -4430,10 +4586,10 @@ de Ubuntu.</p>
         from forense_adquisicion import AuditLog
         if self.prefs["log_general"] and self.general_log is None:
             folder = os.path.join(self.prefs["log_dir"], "Bitacora_general")
-            self.general_log = AuditLog(folder, "Bitácora general de actividad", nombre=f"actividad_{stamp_now()}.log")
-            self.statusBar().showMessage(f"Bitácora general activa: {self.general_log.path}", 6000)
+            self.general_log = AuditLog(folder, _("Bitácora general de actividad"), nombre=f"actividad_{stamp_now()}.log")
+            self.statusBar().showMessage(_("Bitácora general activa: {path}").format(path=self.general_log.path), 6000)
         elif not self.prefs["log_general"] and self.general_log is not None:
-            self.general_log.close("Bitácora general desactivada por el usuario")
+            self.general_log.close(_("Bitácora general desactivada por el usuario"))
             self.general_log = None
         if hasattr(self, "acts") and "log_general" in self.acts:
             a = self.acts["log_general"]
@@ -4469,11 +4625,11 @@ de Ubuntu.</p>
         disk = d.get("disk") or d["path"]
         if any((x.get("disk") or x["path"]) == disk for x in self.usb.known.values()):
             return
-        self.audit(f"Unidad desconectada: {usb_label(d)}")
+        self.audit(_("Unidad desconectada: {v}").format(v=usb_label(d)))
         lg = self.device_logs.pop(disk, None)
         if lg:
-            h = lg.close("Unidad desconectada; fin de la bitácora")
-            self.notify("Bitácora cerrada", f"{lg.path}\nSHA-256: {h}")
+            h = lg.close(_("Unidad desconectada; fin de la bitácora"))
+            self.notify(_("Bitácora cerrada"), _("{path}\nSHA-256: {h}").format(path=lg.path, h=h))
         self.disk_choice.pop(disk, None)
         self.awaiting.pop(disk, None)
 
@@ -4489,7 +4645,7 @@ de Ubuntu.</p>
                     t.navigate(home, record=False)
         self.refresh_locks()
         if self.prefs["usb_detect"]:
-            self.notify("Unidad retirada", usb_label(d))
+            self.notify(_("Unidad retirada"), usb_label(d))
 
     def usb_mount_ro(self, d):
         self._run_cmd([["udisksctl", "mount", "-b", d["path"], "-o", "ro"]], d, self._mount_done)
@@ -4501,10 +4657,9 @@ de Ubuntu.</p>
 
         def done(tag, rc, out):
             if rc != 0:
-                QMessageBox.warning(self, APP_NAME, f"No se pudo desmontar:\n{out}\n\n"
-                                    "Cierre los archivos abiertos de la unidad y vuelva a intentarlo.")
+                QMessageBox.warning(self, APP_NAME, _("No se pudo desmontar:\n{out}\n\nCierre los archivos abiertos de la unidad y vuelva a intentarlo.").format(out=out))
             else:
-                self.statusBar().showMessage("Unidad expulsada; ya puede retirarla." if power_off else "Unidad desmontada.", 6000)
+                self.statusBar().showMessage(_("Unidad expulsada; ya puede retirarla.") if power_off else _("Unidad desmontada."), 6000)
         home = os.path.expanduser("~")
         for p in self.panes:
             for t in p.tab_list():
@@ -4517,17 +4672,17 @@ de Ubuntu.</p>
         from PyQt5.QtWidgets import QSystemTrayIcon
         if self.tray or not QSystemTrayIcon.isSystemTrayAvailable():
             return
-        icon = QIcon.fromTheme("explorador-forense")
+        icon = QIcon.fromTheme("hf-file-explorer")
         if icon.isNull():
             icon = self.windowIcon()
         self.tray = QSystemTrayIcon(icon, self)
-        self.tray.setToolTip(f"{APP_NAME} — vigilando unidades USB")
+        self.tray.setToolTip(_("{APP_NAME} — vigilando unidades USB").format(APP_NAME=APP_NAME))
         m = QMenu()
-        m.addAction("Mostrar ventana").triggered.connect(self.show_window)
-        um = m.addMenu("Unidades")
+        m.addAction(_("Mostrar ventana")).triggered.connect(self.show_window)
+        um = m.addMenu(_("Unidades"))
         um.aboutToShow.connect(lambda um=um: self._fill_drives(um))
         m.addSeparator()
-        m.addAction("Salir").triggered.connect(self.quit_app)
+        m.addAction(_("Salir")).triggered.connect(self.quit_app)
         self.tray_menu = m
         self.tray.setContextMenu(m)
         self.tray.activated.connect(lambda r: r in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick) and self.show_window())
@@ -4571,8 +4726,7 @@ de Ubuntu.</p>
         for path in paths:
             if path and self.protected(path):
                 QMessageBox.warning(self, APP_NAME,
-                                    "Operación bloqueada: la ubicación está protegida (solo lectura).\n\n"
-                                    f"{path}\n\nDesprotéjalo con el candado o Ctrl+Shift+L si realmente desea modificarla.")
+                                    _("Operación bloqueada: la ubicación está protegida (solo lectura).\n\n{path}\n\nDesprotéjalo con el candado o Ctrl+Shift+L si realmente desea modificarla.").format(path=path))
                 return False
         return True
 
@@ -4584,7 +4738,7 @@ de Ubuntu.</p>
         policy = "rename"
         if op in ("copy", "move"):
             if not os.access(dest, os.W_OK):
-                QMessageBox.warning(self, APP_NAME, f"No tiene permiso de escritura en:\n{dest}")
+                QMessageBox.warning(self, APP_NAME, _("No tiene permiso de escritura en:\n{dest}").format(dest=dest))
                 return
             conflicts = [s for s in sources if os.path.lexists(os.path.join(dest, os.path.basename(s.rstrip(os.sep))))
                          and os.path.abspath(os.path.dirname(s.rstrip(os.sep))) != os.path.abspath(dest)]
@@ -4593,11 +4747,11 @@ de Ubuntu.</p>
                 mb.setWindowTitle(APP_NAME)
                 mb.setIcon(QMessageBox.Question)
                 names = "\n".join(os.path.basename(c) for c in conflicts[:10]) + ("\n…" if len(conflicts) > 10 else "")
-                mb.setText(f"{len(conflicts)} elemento(s) ya existen en el destino:\n\n{names}")
-                b_ren = mb.addButton("Conservar ambos (renombrar)", QMessageBox.AcceptRole)
-                b_ow = mb.addButton("Sobrescribir", QMessageBox.DestructiveRole)
-                b_sk = mb.addButton("Omitir existentes", QMessageBox.ActionRole)
-                mb.addButton("Cancelar", QMessageBox.RejectRole)
+                mb.setText(_("{n} elemento(s) ya existen en el destino:\n\n{names}").format(n=len(conflicts), names=names))
+                b_ren = mb.addButton(_("Conservar ambos (renombrar)"), QMessageBox.AcceptRole)
+                b_ow = mb.addButton(_("Sobrescribir"), QMessageBox.DestructiveRole)
+                b_sk = mb.addButton(_("Omitir existentes"), QMessageBox.ActionRole)
+                mb.addButton(_("Cancelar"), QMessageBox.RejectRole)
                 mb.exec_()
                 c = mb.clickedButton()
                 if c is b_ren:
@@ -4608,14 +4762,14 @@ de Ubuntu.</p>
                     policy = "skip"
                 else:
                     return
-        labels = {"copy": "Copiando", "move": "Moviendo", "trash": "Enviando a la papelera", "delete": "Eliminando"}
-        verbs = {"copy": "Copia", "move": "Movimiento", "trash": "Envío a la papelera", "delete": "Eliminación permanente"}
-        desc = f"{verbs[op]}{' verificada (SHA-256)' if verify else ''} de {len(sources)} elemento(s)" + \
+        labels = {"copy": _("Copiando"), "move": _("Moviendo"), "trash": _("Enviando a la papelera"), "delete": _("Eliminando")}
+        verbs = {"copy": _("Copia"), "move": _("Movimiento"), "trash": _("Envío a la papelera"), "delete": _("Eliminación permanente")}
+        desc = _("{v}{v2} de {n} elemento(s)").format(v=verbs[op], v2=_(' verificada (SHA-256)') if verify else '', n=len(sources)) + \
                (f" → {dest}" if dest else "") + ": " + "; ".join(sources[:20]) + (" …" if len(sources) > 20 else "")
-        self.audit("Inicio: " + desc, sources[0])
+        self.audit(_("Inicio: ") + desc, sources[0])
         if dest:
-            self.audit("Inicio: " + desc, dest)
-        dlg = QProgressDialog(f"{labels[op]}…", "Cancelar", 0, 100, self)
+            self.audit(_("Inicio: ") + desc, dest)
+        dlg = QProgressDialog(f"{labels[op]}…", _("Cancelar"), 0, 100, self)
         dlg.setWindowTitle(APP_NAME)
         dlg.setWindowModality(Qt.WindowModal)
         dlg.setMinimumDuration(400)
@@ -4631,21 +4785,21 @@ de Ubuntu.</p>
         def done(errors, vrows):
             dlg.setValue(100)
             dlg.close()
-            res = "correcto" if not errors else f"{len(errors)} error(es): " + "; ".join(errors[:5])
+            res = "correcto" if not errors else _("{n} error(es): ").format(n=len(errors)) + "; ".join(errors[:5])
             if vrows:
                 bad = sum(1 for r_ in vrows if not r_[5])
-                res += f"; verificación SHA-256: {len(vrows) - bad} coinciden, {bad} NO coinciden"
-            self.audit(f"Fin: {desc}. Resultado: {res}", sources[0])
+                res += _("; verificación SHA-256: {v} coinciden, {bad} NO coinciden").format(v=len(vrows) - bad, bad=bad)
+            self.audit(_("Fin: {desc}. Resultado: {res}").format(desc=desc, res=res), sources[0])
             if dest:
-                self.audit(f"Fin: {desc}. Resultado: {res}", dest)
+                self.audit(_("Fin: {desc}. Resultado: {res}").format(desc=desc, res=res), dest)
             for p in self.panes:
                 for t in p.tab_list():
                     if t.flat:
                         t.refresh()
                 p.update_status()
             if errors:
-                msg = "\n".join(errors[:25]) + (f"\n… y {len(errors) - 25} más" if len(errors) > 25 else "")
-                QMessageBox.warning(self, APP_NAME, f"La operación terminó con errores:\n\n{msg}")
+                msg = "\n".join(errors[:25]) + (_("\n… y {v} más").format(v=len(errors) - 25) if len(errors) > 25 else "")
+                QMessageBox.warning(self, APP_NAME, _("La operación terminó con errores:\n\n{msg}").format(msg=msg))
             if vrows:
                 VerifyDialog(self, vrows).exec_()
             if on_done:
@@ -4665,10 +4819,10 @@ de Ubuntu.</p>
         if not src or not self.guard(dst):
             return
         if self.other_pane().tab().flat:
-            QMessageBox.information(self, APP_NAME, "Desactive la vista plana del panel destino.")
+            QMessageBox.information(self, APP_NAME, _("Desactive la vista plana del panel destino."))
             return
-        names = os.path.basename(src[0]) if len(src) == 1 else f"{len(src)} elementos"
-        txt = "Copia verificada (SHA-256) de" if verify else "Copiar"
+        names = os.path.basename(src[0]) if len(src) == 1 else _("{n} elementos").format(n=len(src))
+        txt = _("Copia verificada (SHA-256) de") if verify else _("Copiar")
         if QMessageBox.question(self, APP_NAME, f"{txt} {names}\n→ {dst}?") == QMessageBox.Yes:
             self.run_op("copy", src, dst, verify)
 
@@ -4679,8 +4833,8 @@ de Ubuntu.</p>
         dst = self.other_pane().path
         if not src or not self.guard(dst, *src):
             return
-        names = os.path.basename(src[0]) if len(src) == 1 else f"{len(src)} elementos"
-        if QMessageBox.question(self, APP_NAME, f"Mover {names}\n→ {dst}?") == QMessageBox.Yes:
+        names = os.path.basename(src[0]) if len(src) == 1 else _("{n} elementos").format(n=len(src))
+        if QMessageBox.question(self, APP_NAME, _("Mover {names}\n→ {dst}?").format(names=names, dst=dst)) == QMessageBox.Yes:
             self.run_op("move", src, dst)
 
     def handle_drop(self, pane, paths, target, move):
@@ -4696,8 +4850,8 @@ de Ubuntu.</p>
         src = self.sel()
         if not src or not self.guard(*src):
             return
-        names = os.path.basename(src[0]) if len(src) == 1 else f"{len(src)} elementos"
-        if QMessageBox.question(self, APP_NAME, f"¿Enviar a la papelera {names}?") == QMessageBox.Yes:
+        names = os.path.basename(src[0]) if len(src) == 1 else _("{n} elementos").format(n=len(src))
+        if QMessageBox.question(self, APP_NAME, _("¿Enviar a la papelera {names}?").format(names=names)) == QMessageBox.Yes:
             self.run_op("trash", src)
 
     def delete_perm(self):
@@ -4705,7 +4859,7 @@ de Ubuntu.</p>
         if not src or not self.guard(*src):
             return
         names = "\n".join(os.path.basename(s) for s in src[:10]) + ("\n…" if len(src) > 10 else "")
-        r = QMessageBox.warning(self, APP_NAME, f"¿ELIMINAR PERMANENTEMENTE {len(src)} elemento(s)?\nNo se podrá deshacer.\n\n{names}",
+        r = QMessageBox.warning(self, APP_NAME, _("¿ELIMINAR PERMANENTEMENTE {n} elemento(s)?\nNo se podrá deshacer.\n\n{names}").format(n=len(src), names=names),
                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if r == QMessageBox.Yes:
             self.run_op("delete", src)
@@ -4722,8 +4876,8 @@ de Ubuntu.</p>
             return
         old = os.path.basename(p)
         dlg = QInputDialog(self)
-        dlg.setWindowTitle("Renombrar")
-        dlg.setLabelText("Nuevo nombre:")
+        dlg.setWindowTitle(_("Renombrar"))
+        dlg.setLabelText(_("Nuevo nombre:"))
         dlg.setTextValue(old)
         le = dlg.findChild(QLineEdit)
         if le and not os.path.isdir(p):
@@ -4735,20 +4889,20 @@ de Ubuntu.</p>
         if not new or new == old:
             return
         if "/" in new:
-            QMessageBox.warning(self, APP_NAME, "El nombre no puede contener '/'.")
+            QMessageBox.warning(self, APP_NAME, _("El nombre no puede contener '/'."))
             return
         dst = os.path.join(os.path.dirname(p), new)
         if os.path.lexists(dst):
-            QMessageBox.warning(self, APP_NAME, "Ya existe un elemento con ese nombre.")
+            QMessageBox.warning(self, APP_NAME, _("Ya existe un elemento con ese nombre."))
             return
         try:
             os.rename(p, dst)
-            self.audit(f"Renombró {p} → {new}", dst)
+            self.audit(_("Renombró {p} → {new}").format(p=p, new=new), dst)
             self.undo_renames.append([(dst, p)])
             if not self.active.tab().flat:
                 self.active.tab().select_name(new)
         except OSError as e:
-            QMessageBox.warning(self, APP_NAME, f"No se pudo renombrar: {e.strerror}")
+            QMessageBox.warning(self, APP_NAME, _("No se pudo renombrar: {strerror}").format(strerror=e.strerror))
 
     def batch_rename(self):
         src = self.sel()
@@ -4764,30 +4918,30 @@ de Ubuntu.</p>
         d = self.active.path
         if not self.guard(d):
             return
-        name, ok = QInputDialog.getText(self, "Nueva carpeta", "Nombre:", text="Nueva carpeta")
+        name, ok = QInputDialog.getText(self, _("Nueva carpeta"), _("Nombre:"), text=_("Nueva carpeta"))
         if ok and name.strip():
             try:
                 os.mkdir(os.path.join(d, name.strip()))
-                self.audit(f"Creó la carpeta {os.path.join(d, name.strip())}", d)
+                self.audit(_("Creó la carpeta {v}").format(v=os.path.join(d, name.strip())), d)
                 self.active.tab().select_name(name.strip())
             except OSError as e:
-                QMessageBox.warning(self, APP_NAME, f"No se pudo crear: {e.strerror}")
+                QMessageBox.warning(self, APP_NAME, _("No se pudo crear: {strerror}").format(strerror=e.strerror))
 
     def new_file(self):
         d = self.active.path
         if not self.guard(d):
             return
-        name, ok = QInputDialog.getText(self, "Nuevo archivo", "Nombre:", text="nuevo.txt")
+        name, ok = QInputDialog.getText(self, _("Nuevo archivo"), _("Nombre:"), text="nuevo.txt")
         if ok and name.strip():
             p = os.path.join(d, name.strip())
             if os.path.lexists(p):
-                QMessageBox.warning(self, APP_NAME, "Ya existe.")
+                QMessageBox.warning(self, APP_NAME, _("Ya existe."))
                 return
             try:
                 open(p, "x").close()
                 self.active.tab().select_name(name.strip())
             except OSError as e:
-                QMessageBox.warning(self, APP_NAME, f"No se pudo crear: {e.strerror}")
+                QMessageBox.warning(self, APP_NAME, _("No se pudo crear: {strerror}").format(strerror=e.strerror))
 
     def open_selected(self):
         t = self.active.tab()
@@ -4795,7 +4949,7 @@ de Ubuntu.</p>
 
     def terminal_here(self):
         if not open_terminal(self.active.path):
-            QMessageBox.warning(self, APP_NAME, "No se encontró una terminal instalada.")
+            QMessageBox.warning(self, APP_NAME, _("No se encontró una terminal instalada."))
 
     # ---------------- portapapeles ----------------
     def clip(self, cut):
@@ -4808,7 +4962,7 @@ de Ubuntu.</p>
                    (("cut" if cut else "copy") + "\n" + "\n".join(QUrl.fromLocalFile(p).toString() for p in src)).encode())
         md.setText("\n".join(src))
         QApplication.clipboard().setMimeData(md)
-        self.statusBar().showMessage(f"{len(src)} elemento(s) {'cortados' if cut else 'copiados'} al portapapeles", 4000)
+        self.statusBar().showMessage((_("{n} elemento(s) cortados al portapapeles") if cut else _("{n} elemento(s) copiados al portapapeles")).format(n=len(src)), 4000)
 
     def paste(self):
         md = QApplication.clipboard().mimeData()
@@ -4834,7 +4988,7 @@ de Ubuntu.</p>
         src = self.sel()
         if src:
             QApplication.clipboard().setText("\n".join(src))
-            self.statusBar().showMessage("Ruta copiada", 3000)
+            self.statusBar().showMessage(_("Ruta copiada"), 3000)
 
     # ---------------- selección ----------------
     def invert_selection(self):
@@ -4848,7 +5002,7 @@ de Ubuntu.</p>
         v.selectionModel().select(sel, QItemSelectionModel.Toggle | QItemSelectionModel.Rows)
 
     def select_pattern(self):
-        pat, ok = QInputDialog.getText(self, "Seleccionar por patrón", "Patrón (ej. *.jpg;*.png):", text="*.*")
+        pat, ok = QInputDialog.getText(self, _("Seleccionar por patrón"), _("Patrón (ej. *.jpg;*.png):"), text="*.*")
         if not ok or not pat.strip():
             return
         pats = [p.strip().lower() for p in pat.split(";") if p.strip()]
@@ -4888,7 +5042,7 @@ de Ubuntu.</p>
         if w is None:
             w = self.cdh_window = CertificacionHashWindow(self)
         if paths:
-            self.audit(f"Certificación Digital Hash de {len(paths)} elemento(s): " + "; ".join(paths[:10]), paths[0])
+            self.audit(_("Certificación Digital Hash de {n} elemento(s): ").format(n=len(paths)) + "; ".join(paths[:10]), paths[0])
             w.add_paths(paths, subfolders=w.opts.dragdrop_subfolders)
         w.show()
         if w.isMinimized():
@@ -4899,14 +5053,13 @@ de Ubuntu.</p>
 
     def export_listing(self):
         t = self.active.tab()
-        r = QMessageBox.question(self, "Exportar listado",
-                                 f"Listado de:\n{t.path}\n\n¿Incluir subcarpetas y calcular hashes MD5, SHA-1 y SHA-256?\n\n"
-                                 "Sí = con subcarpetas y hashes · No = solo esta carpeta, sin hashes",
+        r = QMessageBox.question(self, _("Exportar listado"),
+                                 _("Listado de:\n{path}\n\n¿Incluir subcarpetas y calcular hashes MD5, SHA-1 y SHA-256?\n\nSí = con subcarpetas y hashes · No = solo esta carpeta, sin hashes").format(path=t.path),
                                  QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel)
         if r == QMessageBox.Cancel:
             return
         full = r == QMessageBox.Yes
-        self._keep(HashDialog(self, [t.path], title="Listado forense de carpeta",
+        self._keep(HashDialog(self, [t.path], title=_("Listado forense de carpeta"),
                               algos=ALGOS if full else (), recursive=full)).show()
 
     def search(self):
@@ -4926,7 +5079,7 @@ de Ubuntu.</p>
     def compare(self):
         a, b = self.left.tab(), self.right.tab()
         if a.flat or b.flat:
-            QMessageBox.information(self, APP_NAME, "Desactive la vista plana para comparar.")
+            QMessageBox.information(self, APP_NAME, _("Desactive la vista plana para comparar."))
             return
         na, nb = a.all_names(), b.all_names()
 
@@ -4946,13 +5099,11 @@ de Ubuntu.</p>
                 idx = names[n]
                 sel.select(idx, idx)
             t.view.selectionModel().select(sel, QItemSelectionModel.Select | QItemSelectionModel.Rows)
-        QMessageBox.information(self, "Comparar paneles",
-                                f"Solo en el izquierdo: {len(only_a)}\nSolo en el derecho: {len(only_b)}\n"
-                                f"Con el mismo nombre pero distinto tamaño o fecha: {len(diff)}\n\n"
-                                "Los elementos distintos quedaron seleccionados en ambos paneles.")
+        QMessageBox.information(self, _("Comparar paneles"),
+                                _("Solo en el izquierdo: {n}\nSolo en el derecho: {n2}\nCon el mismo nombre pero distinto tamaño o fecha: {n3}\n\nLos elementos distintos quedaron seleccionados en ambos paneles.").format(n=len(only_a), n2=len(only_b), n3=len(diff)))
 
     def set_perito(self):
-        t, ok = QInputDialog.getText(self, "Datos del perito", "Nombre que aparecerá en los reportes:", text=self.perito)
+        t, ok = QInputDialog.getText(self, _("Datos del perito"), _("Nombre que aparecerá en los reportes:"), text=self.perito)
         if ok and t.strip():
             self.perito = t.strip()
 
@@ -5005,12 +5156,12 @@ de Ubuntu.</p>
         p = os.path.abspath(p or self.active.path)
         if p not in self._fav_set:
             self.set_favorites(self.favorites + [p])
-            self.statusBar().showMessage(f"♥ Agregado a favoritos: {p}", 4000)
+            self.statusBar().showMessage(_("♥ Agregado a favoritos: {p}").format(p=p), 4000)
 
     def remove_favorite(self, p):
         if p in self._fav_set:
             self.set_favorites([x for x in self.favorites if x != p])
-            self.statusBar().showMessage(f"Quitado de favoritos: {p}", 4000)
+            self.statusBar().showMessage(_("Quitado de favoritos: {p}").format(p=p), 4000)
 
     def toggle_favorite(self, p):
         if self.is_favorite(p):
@@ -5043,15 +5194,15 @@ de Ubuntu.</p>
         m = self.fav_menu
         m.clear()
         m.addAction(self.acts["fav_add"])
-        m.addAction("Administrar favoritos…").triggered.connect(lambda: FavoritesDialog(self).exec_())
+        m.addAction(_("Administrar favoritos…")).triggered.connect(lambda: FavoritesDialog(self).exec_())
         m.addSeparator()
         home = os.path.expanduser("~")
-        places = [("Carpeta personal", home)]
+        places = [(_("Carpeta personal"), home)]
         for name in ("Escritorio", "Desktop", "Documentos", "Documents", "Descargas", "Downloads", "Imágenes", "Pictures"):
             p = os.path.join(home, name)
             if os.path.isdir(p):
                 places.append((name, p))
-        places.append(("Raíz del sistema", "/"))
+        places.append((_("Raíz del sistema"), "/"))
         for name, p in places:
             m.addAction(std_icon("folder", QStyle.SP_DirIcon), name).triggered.connect(lambda _, p=p: self.active.tab().navigate(p))
         m.addAction(self.acts["fav_p"])
@@ -5069,36 +5220,36 @@ de Ubuntu.</p>
         m.clear()
         usb = read_usb_devices() or {}
         if usb:
-            sec = m.addAction("Unidades externas (USB, CD/DVD, discos)")
+            sec = m.addAction(_("Unidades externas (USB, CD/DVD, discos)"))
             sec.setEnabled(False)
         for d in usb.values():
             mp = d["mountpoint"]
             prot = " 🔒" if mp and mp in self.protected_roots else ""
-            ro = " · SOLO LECTURA" if mp and mount_is_ro(mp) else ""
+            ro = _(" · SOLO LECTURA") if mp and mount_is_ro(mp) else ""
             sub = m.addMenu(std_icon("drive-removable-media", QStyle.SP_DriveHDIcon),
-                            f"{usb_label(d)}{prot}{ro}" + ("" if mp else "  — sin montar"))
+                            f"{usb_label(d)}{prot}{ro}" + ("" if mp else _("  — sin montar")))
             if mp:
-                sub.addAction(f"Abrir  {mp}").triggered.connect(lambda _, p=mp: (self.show_window(), self.active.tab().navigate(p)))
+                sub.addAction(_("Abrir  {mp}").format(mp=mp)).triggered.connect(lambda _, p=mp: (self.show_window(), self.active.tab().navigate(p)))
                 if mp in self.protected_roots:
-                    sub.addAction("Quitar protección de la unidad").triggered.connect(
+                    sub.addAction(_("Quitar protección de la unidad")).triggered.connect(
                         lambda _, p=mp: (self.protected_roots.discard(p), self.refresh_locks()))
                 else:
-                    sub.addAction("Proteger la unidad (solo lectura)").triggered.connect(
+                    sub.addAction(_("Proteger la unidad (solo lectura)")).triggered.connect(
                         lambda _, p=mp: (self.protected_roots.add(p), self.refresh_locks()))
                 sub.addSeparator()
-                sub.addAction("Extracción forense de archivos…").triggered.connect(
+                sub.addAction(_("Extracción forense de archivos…")).triggered.connect(
                     lambda _, d=d: self.open_extraction(disk=d.get("disk") or d["path"], source=d["mountpoint"]))
-                sub.addAction("Copia forense bit a bit…").triggered.connect(
+                sub.addAction(_("Copia forense bit a bit…")).triggered.connect(
                     lambda _, d=d: self.open_imaging(preselect=d.get("disk") or d["path"]))
                 sub.addSeparator()
-                sub.addAction("Desmontar").triggered.connect(lambda _, d=d: self.usb_unmount(d))
-                sub.addAction("Expulsar (desmontar y apagar)").triggered.connect(lambda _, d=d: self.usb_unmount(d, True))
+                sub.addAction(_("Desmontar")).triggered.connect(lambda _, d=d: self.usb_unmount(d))
+                sub.addAction(_("Expulsar (desmontar y apagar)")).triggered.connect(lambda _, d=d: self.usb_unmount(d, True))
             elif d["fstype"] not in UNMOUNTABLE_FS:
-                sub.addAction("Montar en solo lectura").triggered.connect(lambda _, d=d: self.usb_mount_ro(d))
-                sub.addAction("Copia forense bit a bit…").triggered.connect(
+                sub.addAction(_("Montar en solo lectura")).triggered.connect(lambda _, d=d: self.usb_mount_ro(d))
+                sub.addAction(_("Copia forense bit a bit…")).triggered.connect(
                     lambda _, d=d: self.open_imaging(preselect=d.get("disk") or d["path"]))
             else:
-                a = sub.addAction(f"No se puede montar aquí ({d['fstype']})")
+                a = sub.addAction(_("No se puede montar aquí ({v})").format(v=d['fstype']))
                 a.setEnabled(False)
         others = [x for x in list_mounts() if x[0] not in {d["mountpoint"] for d in usb.values()}]
         if others:
@@ -5109,13 +5260,13 @@ de Ubuntu.</p>
                 except OSError:
                     cap = "?"
                 m.addAction(std_icon("drive-harddisk", QStyle.SP_DriveHDIcon),
-                            f"{mp}   ({dev}, {fs}, {cap}{', SOLO LECTURA' if ro else ''})").triggered.connect(
+                            f"{mp}   ({dev}, {fs}, {cap}{_(', SOLO LECTURA') if ro else ''})").triggered.connect(
                     lambda _, p=mp: self.active.tab().navigate(p))
         if not usb and not others:
-            a = m.addAction("No hay unidades externas conectadas")
+            a = m.addAction(_("No hay unidades externas conectadas"))
             a.setEnabled(False)
         m.addSeparator()
-        m.addAction("Raíz del sistema  /").triggered.connect(lambda: self.active.tab().navigate("/"))
+        m.addAction(_("Raíz del sistema  /")).triggered.connect(lambda: self.active.tab().navigate("/"))
 
     # ---------------- menú contextual ----------------
     def context_menu(self, pane, view, pos):
@@ -5124,7 +5275,7 @@ de Ubuntu.</p>
         m = QMenu(self)
         targets = self._fav_targets()
         allfav = all(self.is_favorite(p) for p in targets)
-        A["fav_add"].setText(("Quitar de favoritos" if allfav else "♥ Agregar a favoritos")
+        A["fav_add"].setText((_("Quitar de favoritos") if allfav else _("♥ Agregar a favoritos"))
                              + (f" ({len(targets)})" if len(targets) > 1 else ""))
         for k in ("open", "fav_add", None, "copy", "copy_v", "move", None, "copy_clip", "cut_clip", "paste_clip", "copy_path", None,
                   "rename", "batch", None, "perms", "props", "hash", None, "trash", "delete", None, "new_folder", "new_file", "terminal"):
@@ -5138,37 +5289,22 @@ de Ubuntu.</p>
     def apply_theme(self, name):
         self.theme = name
         app = QApplication.instance()
-        if name == "Sistema":
+        dark = name == "Oscuro" or (name == "Sistema" and system_prefers_dark())
+        if name == "Sistema" and not dark:
             app.setStyle(QStyleFactory.create(self._default_style))
             app.setPalette(app.style().standardPalette())
         else:
             app.setStyle(QStyleFactory.create("Fusion"))
-            if name == "Oscuro":
-                p = QPalette()
-                c = QColor
-                p.setColor(QPalette.Window, c(45, 45, 48))
-                p.setColor(QPalette.WindowText, c(230, 230, 230))
-                p.setColor(QPalette.Base, c(30, 30, 30))
-                p.setColor(QPalette.AlternateBase, c(40, 40, 44))
-                p.setColor(QPalette.ToolTipBase, c(50, 50, 50))
-                p.setColor(QPalette.ToolTipText, c(230, 230, 230))
-                p.setColor(QPalette.Text, c(230, 230, 230))
-                p.setColor(QPalette.Button, c(55, 55, 60))
-                p.setColor(QPalette.ButtonText, c(230, 230, 230))
-                p.setColor(QPalette.BrightText, Qt.red)
-                p.setColor(QPalette.Link, c(90, 160, 255))
-                p.setColor(QPalette.Highlight, c(38, 110, 200))
-                p.setColor(QPalette.HighlightedText, Qt.white)
-                p.setColor(QPalette.Disabled, QPalette.Text, c(120, 120, 120))
-                p.setColor(QPalette.Disabled, QPalette.ButtonText, c(120, 120, 120))
-                app.setPalette(p)
-            else:
-                app.setPalette(app.style().standardPalette())
+            app.setPalette(dark_palette() if dark else app.style().standardPalette())
+        self.dark = dark
+        app.setStyleSheet(button_qss(dark))
         self.update_active_style()
+        if hasattr(self, "shield_btn"):
+            self.update_shield()
 
     # ---------------- ayuda ----------------
     def show_shortcuts(self):
-        txt = """<table cellpadding=3>
+        txt = _("""<table cellpadding=3>
 <tr><td><b>Tab</b></td><td>Cambiar de panel</td></tr>
 <tr><td><b>Enter / doble clic</b></td><td>Abrir carpeta o archivo</td></tr>
 <tr><td><b>Retroceso, Alt+↑</b></td><td>Subir a la carpeta padre</td></tr>
@@ -5209,11 +5345,11 @@ de Ubuntu.</p>
 <tr><td><b>Ctrl+4</b></td><td>Panel de Favoritos (acoplable a izquierda/derecha o flotante)</td></tr>
 <tr><td><b>Unidades externas</b></td><td>Memorias USB, CD/DVD, discos duros externos y tarjetas se abren en una pestaña con 🔒 (solo lectura). El escudo 🛡 de la barra de estado muestra si la protección está activa y permite cambiarla. Menú Unidades: proteger, montar en solo lectura, desmontar o expulsar</td></tr>
 <tr><td><b>Arrastrar</b></td><td>Copia; con Shift al soltar, mueve</td></tr>
-</table>"""
-        QMessageBox.information(self, "Atajos de teclado", txt)
+</table>""")
+        QMessageBox.information(self, _("Atajos de teclado"), txt)
 
     def about(self):
-        QMessageBox.about(self, f"Acerca de {APP_NAME}",
+        QMessageBox.about(self, _("Acerca de {APP_NAME}").format(APP_NAME=APP_NAME),
                           f"<h3>{APP_NAME}</h3><p>Versión {APP_VERSION}</p>"
                           f"<p><b>Desarrollado por:</b><br>{APP_AUTHOR}<br>{APP_AUTHOR_ROLE}<br>"
                           f"<a href='{APP_WEB}'>{APP_WEB.replace('https://', '')}</a> · "
@@ -5250,8 +5386,8 @@ de Ubuntu.</p>
             self.hide()
             if self.tray and not self._tray_hint_shown:
                 self._tray_hint_shown = True
-                self.notify("Sigue vigilando unidades USB",
-                            "La aplicación quedó en segundo plano. Use el ícono de la bandeja o Salir (Ctrl+Q) para cerrarla.")
+                self.notify(_("Sigue vigilando unidades USB"),
+                            _("La aplicación quedó en segundo plano. Use el ícono de la bandeja o Salir (Ctrl+Q) para cerrarla."))
             return
         for pane in self.panes:
             for t in pane.tab_list():
@@ -5263,10 +5399,10 @@ de Ubuntu.</p>
         if getattr(self, "cdh_window", None) is not None:
             self.cdh_window.close()
         for disk, lg in list(self.device_logs.items()):
-            lg.close("Programa cerrado; fin de la bitácora")
+            lg.close(_("Programa cerrado; fin de la bitácora"))
         self.device_logs.clear()
         if self.general_log is not None:
-            self.general_log.close("Programa cerrado")
+            self.general_log.close(_("Programa cerrado"))
             self.general_log = None
         for w in list(self.workers):
             w.cancel()
@@ -5278,6 +5414,27 @@ de Ubuntu.</p>
             self.tray.hide()
         super().closeEvent(e)
         QApplication.quit()
+
+    def set_language(self, code):
+        """Guarda el idioma y reinicia el programa para aplicarlo."""
+        self.settings.setValue("language", code)
+        self.settings.sync()
+        new = i18n.closest(code) if code != "auto" else i18n.system_language()
+        if new == i18n.current:
+            return
+        if QMessageBox.question(
+                self, APP_NAME,
+                _("El idioma se aplicará al reiniciar el programa. ¿Reiniciar ahora?") + "\n\n"
+                + "The language will change after restarting. Restart now?") == QMessageBox.Yes:
+            self.restart_app()
+
+    def restart_app(self):
+        self.save_settings()
+        from PyQt5.QtNetwork import QLocalServer
+        QLocalServer.removeServer(f"hf-file-explorer-{getpass.getuser()}")
+        script = os.path.abspath(sys.argv[0])
+        args = [a for a in sys.argv[1:] if a != "--bandeja"]
+        os.execv(sys.executable, [sys.executable, script] + args)
 
     def save_settings(self):
         s = self.settings
@@ -5302,16 +5459,14 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("HectorFuentes")
-    app.setDesktopFileName("mx.hectorfe.ExploradorForense")
-    from PyQt5.QtCore import QTranslator, QLibraryInfo, QLocale
-    tr = QTranslator(app)
-    if tr.load(QLocale("es_MX"), "qtbase", "_", QLibraryInfo.location(QLibraryInfo.TranslationsPath)):
-        app.installTranslator(tr)
+    app.setDesktopFileName("mx.hectorfe.HFFileExplorer")
+    app.setWindowIcon(app_icon())
+    i18n.install_qt_translator(app)
     MainWindow._default_style = app.style().objectName()
     from PyQt5.QtNetwork import QLocalServer, QLocalSocket
     background = "--bandeja" in sys.argv
     start = [a for a in sys.argv[1:] if os.path.isdir(a)]
-    name = f"explorador-forense-{getpass.getuser()}"
+    name = f"hf-file-explorer-{getpass.getuser()}"
     sock = QLocalSocket()
     sock.connectToServer(name)
     if sock.waitForConnected(500):

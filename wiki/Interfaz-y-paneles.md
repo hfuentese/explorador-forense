@@ -83,6 +83,12 @@ Otras opciones del mismo menú:
 
 ## Tema
 
-*Ver → Tema*: **Sistema**, **Claro** u **Oscuro**. Se guarda para la próxima vez.
+*Ver → Tema*: **Sistema**, **Claro** u **Oscuro**. Se guarda para la próxima vez. **Sistema** sigue el modo claro u oscuro de Ubuntu.
+
+En todos los temas los botones tienen borde y cambian de color al pasar el mouse, al presionarlos y cuando están desactivados, para distinguirlos siempre del fondo.
+
+## Idioma
+
+*Ver → 🌐 Idioma / Language*: elija entre 10 idiomas o **Automático** (el de Ubuntu). Vea [Idiomas y traducciones](Idiomas).
 
 ![Tema claro](https://raw.githubusercontent.com/hfuentese/explorador-forense/main/docs/img/principal_claro.png)
