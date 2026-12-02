@@ -160,6 +160,8 @@ jobs:
           else
             echo "nueva=si" >> "$GITHUB_OUTPUT"
             awk -v v="$VER" '$0 ~ "^## \\[" v "\\]" {f=1; next} f && /^## \[/ {exit} f' CHANGELOG.md > notas.md
+            # Los enlaces relativos (docs/…) no funcionan en la página del release
+            sed -i "s#](docs/#](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/#g" notas.md
             {
               echo
               echo "---"
