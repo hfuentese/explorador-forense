@@ -85,6 +85,8 @@ def system_info():
                     pretty = line.split("=", 1)[1].strip().strip('"')
     except OSError:
         pass
+    if sys.platform.startswith("win"):
+        pretty = f"Windows {platform.release()} ({platform.version()})"
     return {"equipo": socket.gethostname(), "usuario": getpass.getuser(),
             "sistema": pretty or platform.system(), "kernel": platform.release()}
 
@@ -414,12 +416,8 @@ class ExtractWorker(QThread):
         self._cancel = True
 
     def _open_src(self, p):
-        flags = os.O_RDONLY | getattr(os, "O_NOATIME", 0)
-        try:
-            fd = os.open(p, flags)
-        except PermissionError:
-            fd = os.open(p, os.O_RDONLY)
-        return os.fdopen(fd, "rb")
+        from plataforma import open_noatime
+        return open_noatime(p)
 
     def run(self):
         rows, errors = [], []

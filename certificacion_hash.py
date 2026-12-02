@@ -310,7 +310,7 @@ class ProcessDialog(QDialog):
         self.t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.t.doubleClicked.connect(self.accept)
         lay.addWidget(self.t)
-        if os.geteuid() != 0:
+        if hasattr(os, "geteuid") and os.geteuid() != 0:
             lay.addWidget(QLabel(_("Nota: sin privilegios de administrador solo se pueden leer los procesos propios.")))
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept)
@@ -565,7 +565,8 @@ class CertificacionHashWindow(QMainWindow):
         m = mb.addMenu(_("&Archivo"))
         A["add_files"] = self._a(m, _("Agregar archivos…"), self.on_add_files, "F2", icon=st.standardIcon(QStyle.SP_FileIcon))
         A["add_folder"] = self._a(m, _("Agregar carpeta…"), self.on_add_folder, "F3", icon=st.standardIcon(QStyle.SP_DirIcon))
-        self._a(m, _("Agregar archivos de un proceso…"), self.on_add_process, "F4")
+        if os.path.isdir("/proc"):      # Linux; en Windows no hay /proc
+            self._a(m, _("Agregar archivos de un proceso…"), self.on_add_process, "F4")
         self._a(m, _("Agregar por comodín…"), self.on_add_wildcard, "F6")
         m.addSeparator()
         self._a(m, _("Limpiar todo"), self.on_clear_all, "Ctrl+X")

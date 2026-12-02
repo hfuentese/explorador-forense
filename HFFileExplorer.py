@@ -25,8 +25,8 @@ import fnmatch
 import datetime
 import subprocess
 import json
-import pwd
-import grp
+import plataforma as plat
+from plataforma import IS_WINDOWS, open_noatime, birth_time, open_terminal
 
 from i18n import _, N_
 import i18n
@@ -34,7 +34,8 @@ import i18n
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PyQt5.QtCore import (Qt, QObject, QDir, QThread, pyqtSignal, QSettings, QUrl, QMimeData,
-                          QSize, QTimer, QFileInfo, QItemSelection, QItemSelectionModel, QMimeDatabase)
+                          QSize, QTimer, QFileInfo, QItemSelection, QItemSelectionModel, QMimeDatabase,
+                          QStorageInfo)
 from PyQt5.QtGui import (QPainter, QPainterPath, QPen, QIcon, QKeySequence, QPalette, QColor, QDesktopServices, QPixmap,
                          QImageReader, QStandardItemModel, QStandardItem, QFontDatabase)
 from PyQt5.QtWidgets import (
@@ -53,7 +54,7 @@ APP_AUTHOR_ROLE = _("Perito en Informática Forense")
 APP_WEB = "https://hectorfe.com"
 APP_EMAIL = "perito@hectorfe.com"
 APP_REPO = "https://github.com/hfuentese/hf-file-explorer"
-APP_VERSION = "1.8.1"
+APP_VERSION = "1.9"
 PERITO_DEFAULT = "M.C. Héctor Fuentes Estolano"
 CHUNK = 1024 * 1024
 ALGOS = ["md5", "sha1", "sha256"]
@@ -76,7 +77,15 @@ USB_TARGET_OLD = {"Panel izquierdo": "Panel 1", "Panel derecho": "Panel 2"}
 
 
 def system_prefers_dark():
-    """True si Ubuntu/GNOME está en modo oscuro."""
+    """True si el sistema (Ubuntu/GNOME o Windows) está en modo oscuro."""
+    if IS_WINDOWS:
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+                return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 0
+        except OSError:
+            return False
     v = gsettings_get("org.gnome.desktop.interface", "color-scheme") or ""
     if "dark" in v:
         return True
@@ -157,10 +166,12 @@ QToolButton:pressed, QToolButton:checked {{ background: {bg_p}; border: 1px soli
 
 def app_icon():
     """Icono del programa: el del tema instalado o, si no, el que viene junto al código."""
-    here = os.path.dirname(os.path.abspath(__file__))
     fallback = QIcon()
-    for path in (os.path.join(here, "hf-file-explorer.svg"),
-                 "/usr/share/icons/hicolor/scalable/apps/hf-file-explorer.svg"):
+    cands = []
+    for d in plat.resource_dirs(__file__):
+        svg, png = os.path.join(d, "hf-file-explorer.svg"), os.path.join(d, "iconos", "hf-file-explorer-256.png")
+        cands += [png, svg] if IS_WINDOWS else [svg, png]
+    for path in cands + ["/usr/share/icons/hicolor/scalable/apps/hf-file-explorer.svg"]:
         if os.path.exists(path):
             fallback = QIcon(path)
             break
@@ -194,16 +205,20 @@ def fmt_time(ts):
         return ""
 
 
-def owner_of(st):
-    try:
-        u = pwd.getpwuid(st.st_uid).pw_name
-    except KeyError:
-        u = str(st.st_uid)
-    try:
-        g = grp.getgrgid(st.st_gid).gr_name
-    except KeyError:
-        g = str(st.st_gid)
-    return f"{u}:{g}"
+def owner_of(st, path=None):
+    return plat.owner_of(st, path)
+
+
+def ctime_text(st):
+    """Cambio de metadatos (ctime); Windows no la registra."""
+    ct = plat.change_time(st)
+    return fmt_time(ct) if ct is not None else _("No registrada por el sistema de archivos")
+
+
+def dev_text(st):
+    if IS_WINDOWS:
+        return f"{st.st_dev:#x}"
+    return f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}"
 
 
 def perm_text(st):
@@ -219,28 +234,6 @@ def type_text(st):
     if stat.S_ISREG(m):
         return _("Archivo")
     return _("Especial")
-
-
-def birth_time(path):
-    """Fecha de creación (birth) vía statx de coreutils; None si el sistema no la registra."""
-    try:
-        r = subprocess.run(["stat", "-c", "%W", "--", path], capture_output=True, text=True, timeout=5)
-        v = r.stdout.strip()
-        if r.returncode == 0 and v not in ("", "0", "-", "?"):
-            return float(v)
-    except Exception:
-        pass
-    return None
-
-
-def open_noatime(path):
-    """Abre en solo lectura intentando no alterar la fecha de último acceso (O_NOATIME)."""
-    flags = os.O_RDONLY | getattr(os, "O_NOATIME", 0)
-    try:
-        fd = os.open(path, flags)
-    except PermissionError:
-        fd = os.open(path, os.O_RDONLY)
-    return os.fdopen(fd, "rb")
 
 
 def hash_file(path, algos, cancel=lambda: False):
@@ -315,6 +308,8 @@ def read_usb_devices():
     """Unidades externas con sistema de archivos: memorias USB, discos duros externos,
     tarjetas SD y CD/DVD/Blu-ray.
     Devuelve {ruta: info} o None si lsblk no está disponible."""
+    if IS_WINDOWS:          # la detección en Windows llegará en la etapa 2
+        return {}
     try:
         r = subprocess.run(["lsblk", "-J", "-b", "-o",
                             "NAME,PATH,TRAN,RM,HOTPLUG,MOUNTPOINT,FSTYPE,LABEL,SIZE,TYPE,MODEL,VENDOR,ROTA"],
@@ -397,6 +392,8 @@ def launcher_command():
 
 
 def set_autostart(on):
+    if IS_WINDOWS:          # el inicio con la sesión en Windows llegará en la etapa 2
+        return
     if on:
         os.makedirs(os.path.dirname(AUTOSTART_FILE), exist_ok=True)
         with open(AUTOSTART_FILE, "w") as f:
@@ -412,18 +409,6 @@ def stamp_now():
     return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
-def open_terminal(path):
-    cands = [["gnome-terminal", f"--working-directory={path}"],
-             ["konsole", "--workdir", path],
-             ["xfce4-terminal", f"--working-directory={path}"],
-             ["x-terminal-emulator"], ["xterm"]]
-    for c in cands:
-        if shutil.which(c[0]):
-            subprocess.Popen(c, cwd=path)
-            return True
-    return False
-
-
 def std_icon(theme_name, std):
     ic = QIcon.fromTheme(theme_name)
     if ic.isNull():
@@ -432,8 +417,8 @@ def std_icon(theme_name, std):
 
 
 def is_under(path, root):
-    path = os.path.abspath(path)
-    root = os.path.abspath(root)
+    path = os.path.normcase(os.path.abspath(path))     # en Windows no distingue mayúsculas
+    root = os.path.normcase(os.path.abspath(root))
     return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
 
 
@@ -479,13 +464,12 @@ class FileOpWorker(QThread):
                         break
                     self.done_bytes = i
                     self._emit(s)
-                    try:
-                        r = subprocess.run(["gio", "trash", "--", s], capture_output=True, text=True)
-                        if r.returncode != 0:
-                            self.errors.append(f"{s}: {r.stderr.strip()}")
-                    except FileNotFoundError:
+                    err = plat.move_to_trash(s)
+                    if err is None:
                         self.errors.append(_("No se encontró el comando 'gio' para enviar a la papelera."))
                         break
+                    if err:
+                        self.errors.append(err)
             elif self.op == "delete":
                 self.total = max(1, len(self.sources))
                 for i, s in enumerate(self.sources):
@@ -653,7 +637,7 @@ class HashWorker(QThread):
                 note = _("Error de lectura: {strerror}").format(strerror=e.strerror)
         size = st.st_size if not stat.S_ISDIR(st.st_mode) else ""
         self.row.emit([p, os.path.basename(p) or p, type_text(st), size, fmt_time(st.st_mtime),
-                       fmt_time(st.st_atime), fmt_time(st.st_ctime), perm_text(st), owner_of(st),
+                       fmt_time(st.st_atime), "" if IS_WINDOWS else fmt_time(st.st_ctime), perm_text(st), owner_of(st, p),
                        hashes["md5"], hashes["sha1"], hashes["sha256"], note])
 
 
@@ -877,7 +861,7 @@ class FSModel(QFileSystemModel):
                     return ""
                 if index.column() == 4:
                     return stat.filemode(st.st_mode) + f"  {stat.S_IMODE(st.st_mode):04o}"
-                return owner_of(st)
+                return owner_of(st, self.filePath(index))
             if role == Qt.FontRole and index.column() == 4:
                 return QFontDatabase.systemFont(QFontDatabase.FixedFont)
             if role == Qt.ForegroundRole:
@@ -1147,7 +1131,7 @@ class FileTab(QWidget):
         self.flat_model.setSortRole(Qt.UserRole + 1)
 
         self.view = FileView(self)
-        self.view.heart_init(pane.main, lambda idx: (self.model.filePath(idx)
+        self.view.heart_init(pane.main, lambda idx: (os.path.normpath(self.model.filePath(idx))
                                                      if not self.flat and idx.model() is self.model and self.model.isDir(idx)
                                                      else None))
         self.view.setModel(self.model)
@@ -1281,7 +1265,7 @@ class FileTab(QWidget):
             return None
         if self.flat:
             return self.flat_model.item(idx.row(), 0).data(Qt.UserRole)
-        return self.model.filePath(idx)
+        return os.path.normpath(self.model.filePath(idx))
 
     def selected_paths(self):
         rows = self.view.selectionModel().selectedRows(0)
@@ -1385,7 +1369,7 @@ class FileTab(QWidget):
             it4 = QStandardItem(stat.filemode(st.st_mode) + f"  {stat.S_IMODE(st.st_mode):04o}")
             it4.setFont(mono)
             it4.setData(it4.text(), Qt.UserRole + 1)
-            it5 = QStandardItem(owner_of(st))
+            it5 = QStandardItem(owner_of(st, p))
             it5.setData(it5.text(), Qt.UserRole + 1)
             row = [it0, it1, it2, it3, it4, it5]
             if stat.S_ISLNK(st.st_mode) and FSModel.bold_links:
@@ -1452,7 +1436,7 @@ class FilePane(QFrame):
 
         self.path_edit = QLineEdit()
         comp_model = QFileSystemModel(self)
-        comp_model.setRootPath("/")
+        comp_model.setRootPath(QDir.rootPath())
         comp_model.setFilter(QDir.AllDirs | QDir.NoDotAndDotDot)
         comp = QCompleter(comp_model, self)
         comp.setCaseSensitivity(Qt.CaseInsensitive)
@@ -2008,11 +1992,11 @@ class PermissionsDialog(QDialog):
         f = QFormLayout(go)
         self.owner = QComboBox()
         self.owner.setEditable(True)
-        users = sorted({p.pw_name for p in pwd.getpwall()})
+        users = sorted({p.pw_name for p in plat.pwd.getpwall()})
         self.owner.addItems(users)
         self.group = QComboBox()
         self.group.setEditable(True)
-        self.group.addItems(sorted({g.gr_name for g in grp.getgrall()}))
+        self.group.addItems(sorted({g.gr_name for g in plat.grp.getgrall()}))
         cur_o, cur_g = owner_of(st0).split(":", 1)
         self.owner.setCurrentText(cur_o)
         self.group.setCurrentText(cur_g)
@@ -2126,8 +2110,8 @@ class PermissionsDialog(QDialog):
             uid = gid = -1
             if chown:
                 try:
-                    uid = pwd.getpwnam(o).pw_uid
-                    gid = grp.getgrnam(g).gr_gid
+                    uid = plat.pwd.getpwnam(o).pw_uid
+                    gid = plat.grp.getgrnam(g).gr_gid
                 except KeyError as e:
                     QMessageBox.warning(self, APP_NAME, _("Usuario o grupo inexistente: {e}").format(e=e))
                     return
@@ -2214,11 +2198,11 @@ class PropertiesDialog(QDialog):
             add(_("Creación (birth)"), fmt_time(bt) if bt else _("No registrada por el sistema de archivos"))
             add(_("Modificación (mtime)"), fmt_time(st.st_mtime))
             add(_("Último acceso (atime)"), fmt_time(st.st_atime))
-            add(_("Cambio de metadatos (ctime)"), fmt_time(st.st_ctime))
+            add(_("Cambio de metadatos (ctime)"), ctime_text(st))
             add(_("Permisos"), perm_text(st)).setFont(mono)
-            add(_("Propietario:grupo"), _("{v}  (UID {st_uid}, GID {st_gid})").format(v=owner_of(st), st_uid=st.st_uid, st_gid=st.st_gid))
+            add(_("Propietario:grupo"), owner_of(st, p) if IS_WINDOWS else _("{v}  (UID {st_uid}, GID {st_gid})").format(v=owner_of(st), st_uid=st.st_uid, st_gid=st.st_gid))
             add(_("Inodo / Enlaces duros"), f"{st.st_ino} / {st.st_nlink}")
-            add(_("Dispositivo"), f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
+            add(_("Dispositivo"), dev_text(st))
             acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
                    if os.access(p, f, follow_symlinks=False)]
             add(_("Tu acceso"), ", ".join(acc) or "ninguno")
@@ -2374,7 +2358,7 @@ class BatchRenameDialog(QDialog):
             d = os.path.dirname(p)
             target = os.path.join(d, n)
             state = _("Sin cambio") if n == os.path.basename(p) else "OK"
-            if not n or n in (".", "..") or "/" in n or "\0" in n:
+            if not plat.name_is_valid(n):
                 state = _("Nombre inválido")
             elif target in seen:
                 state = _("Duplicado")
@@ -2928,7 +2912,8 @@ class ExifWorker(QThread):
         try:
             if exe:
                 r = subprocess.run([exe, "-G", "-a", "-s", "-charset", "filename=utf8", "--", self.path],
-                                   capture_output=True, text=True, timeout=30, errors="replace")
+                                   capture_output=True, text=True, timeout=30, errors="replace",
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 for line in r.stdout.splitlines():
                     m = re.match(r"^\[(.*?)\]\s+(\S+)\s*:\s?(.*)$", line)
                     if m and m.group(1) not in ("ExifTool",):
@@ -2944,8 +2929,10 @@ class ExifWorker(QThread):
                             rows.append((_("EXIF: {v}").format(v=ExifTags.TAGS.get(k, k)), str(v)[:300]))
                 except Exception:
                     pass
-                rows.append((_("Aviso"), _("Para ver todos los metadatos internos instale exiftool:\n"
-                                      "sudo apt install libimage-exiftool-perl")))
+                rows.append((_("Aviso"), _("Para ver todos los metadatos internos instale exiftool (exiftool.org) y "
+                                           "agréguelo al PATH de Windows.") if IS_WINDOWS else
+                             _("Para ver todos los metadatos internos instale exiftool:\n"
+                               "sudo apt install libimage-exiftool-perl")))
         except Exception as e:  # noqa
             rows.append((_("Error"), str(e)))
         self.result.emit(self.token, rows)
@@ -3068,7 +3055,7 @@ class PropsPanel(_PanelBase):
                 self._add(_("Tamaño"), _("{v}  ({st_size:,} bytes)").format(v=human_size(st.st_size), st_size=st.st_size).replace(",", " "))
             self._add(_("Modificado"), fmt_time(st.st_mtime))
             self._add(_("Permisos"), perm_text(st), mono=True)
-            self._add(_("Propietario"), owner_of(st))
+            self._add(_("Propietario"), owner_of(st, p))
             acc = [n for n, f in (("lectura", os.R_OK), ("escritura", os.W_OK), (_("ejecución"), os.X_OK))
                    if os.access(p, f, follow_symlinks=False)]
             self._add(_("Tu acceso"), ", ".join(acc) or "ninguno")
@@ -3162,13 +3149,13 @@ class MetaPanel(_PanelBase):
         self._row(_("Creación (birth)"), fmt_time(bt) if bt else _("No registrada"))
         self._row(_("Modificación (mtime)"), fmt_time(st.st_mtime))
         self._row(_("Último acceso (atime)"), fmt_time(st.st_atime))
-        self._row(_("Cambio de metadatos (ctime)"), fmt_time(st.st_ctime))
+        self._row(_("Cambio de metadatos (ctime)"), ctime_text(st))
         if not stat.S_ISDIR(st.st_mode):
             self._row(_("Tamaño (bytes)"), f"{st.st_size:,}".replace(",", " "))
         self._row(_("Permisos"), perm_text(st))
-        self._row(_("Propietario (UID:GID)"), f"{owner_of(st)} ({st.st_uid}:{st.st_gid})")
+        self._row(_("Propietario (UID:GID)"), owner_of(st, p) if IS_WINDOWS else f"{owner_of(st)} ({st.st_uid}:{st.st_gid})")
         self._row(_("Inodo / enlaces duros"), f"{st.st_ino} / {st.st_nlink}")
-        self._row(_("Dispositivo"), f"{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
+        self._row(_("Dispositivo"), dev_text(st))
         if stat.S_ISLNK(st.st_mode):
             self._row(_("Destino del enlace"), os.readlink(p))
         if stat.S_ISREG(st.st_mode):
@@ -3519,12 +3506,14 @@ class PreferencesDialog(QDialog):
         f5.addRow(am)
         self._refresh_automount()
         lay.insertWidget(1, g5)
+        g5.setVisible(not IS_WINDOWS)     # la protección de unidades en Windows llegará en la etapa 2
 
         g7 = QGroupBox(_("Adquisición forense y bitácoras"))
         f7 = QFormLayout(g7)
         self.usb_ask = WrapCheck(_("Al conectar una unidad, preguntar: solo lectura, extracción o copia forense"))
         self.usb_ask.setChecked(p["usb_ask"])
         f7.addRow(self.usb_ask)
+        self.usb_ask.setVisible(not IS_WINDOWS)
         self.log_general = WrapCheck(_("Registrar bitácora general de toda la actividad"))
         self.log_general.setChecked(p["log_general"])
         f7.addRow(self.log_general)
@@ -3690,10 +3679,10 @@ class MainWindow(QMainWindow):
 
         # Árbol de carpetas
         self.tree_model = QFileSystemModel(self)
-        self.tree_model.setRootPath("/")
+        self.tree_model.setRootPath(QDir.rootPath())
         self.tree_model.setFilter(QDir.AllDirs | QDir.NoDotAndDotDot)
         self.tree = HeartTree()
-        self.tree.heart_init(self, lambda idx: self.tree_model.filePath(idx) if idx.isValid() else None)
+        self.tree.heart_init(self, lambda idx: os.path.normpath(self.tree_model.filePath(idx)) if idx.isValid() else None)
         self.tree.setModel(self.tree_model)
         for c in (1, 2, 3):
             self.tree.hideColumn(c)
@@ -3735,6 +3724,8 @@ class MainWindow(QMainWindow):
         self._build_actions()
         self._build_fkey_toolbar()
         self._build_shield()
+        if IS_WINDOWS:
+            self._windows_limits()
         self.set_docks_locked(self.settings.value("docks_locked", False, type=bool))
         self._restore()
         self.set_active(self.left)
@@ -4288,6 +4279,16 @@ class MainWindow(QMainWindow):
             self.set_active(self.active)
 
     # ---------------- escudo de protección de unidades ----------------
+    def _windows_limits(self):
+        """En Windows, por ahora, las funciones que dependen de Linux quedan desactivadas."""
+        tip = _("Disponible por ahora solo en Linux; llegará a Windows en una próxima versión.")
+        for key in ("perms", "imaging", "extraction"):
+            a = self.acts.get(key)
+            if a:
+                a.setEnabled(False)
+                a.setToolTip(tip)
+                a.setStatusTip(tip)
+
     def _build_shield(self):
         self.shield_menu = QMenu(self)
         self.shield_menu.aboutToShow.connect(self._fill_shield_menu)
@@ -4295,8 +4296,11 @@ class MainWindow(QMainWindow):
         self.shield_btn.setPopupMode(QToolButton.InstantPopup)
         self.shield_btn.setMenu(self.shield_menu)
         self.shield_btn.setAutoRaise(True)
-        self.statusBar().addPermanentWidget(self.shield_btn)
         self.shield_tb = QToolButton()
+        if IS_WINDOWS:      # la protección de unidades llegará a Windows en la etapa 2
+            self.update_shield()
+            return
+        self.statusBar().addPermanentWidget(self.shield_btn)
         self.shield_tb.setPopupMode(QToolButton.InstantPopup)
         self.shield_tb.setMenu(self.shield_menu)
         self.shield_tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
@@ -4410,6 +4414,8 @@ de Ubuntu.</p>
     # ---------------- unidades USB ----------------
     def apply_usb_prefs(self):
         self.update_shield()
+        if IS_WINDOWS:
+            return
         if self.prefs["usb_detect"]:
             self.usb.start()
         else:
@@ -4569,6 +4575,9 @@ de Ubuntu.</p>
             QTimer.singleShot(1500, lambda: self.open_extraction(disk=disk))
 
     def open_imaging(self, preselect=None):
+        if IS_WINDOWS:
+            QMessageBox.information(self, APP_NAME, _("Disponible por ahora solo en Linux; llegará a Windows en una próxima versión."))
+            return
         from forense_adquisicion import ImagingDialog
         devs = list((read_usb_devices() or {}).values())
         if not devs:
@@ -4579,6 +4588,9 @@ de Ubuntu.</p>
         dlg.exec_()
 
     def open_extraction(self, disk=None, source=None):
+        if IS_WINDOWS:
+            QMessageBox.information(self, APP_NAME, _("Disponible por ahora solo en Linux; llegará a Windows en una próxima versión."))
+            return
         from forense_adquisicion import ExtractionDialog, device_details
         info = None
         if source is None:
@@ -4897,8 +4909,9 @@ de Ubuntu.</p>
         new = dlg.textValue().strip()
         if not new or new == old:
             return
-        if "/" in new:
-            QMessageBox.warning(self, APP_NAME, _("El nombre no puede contener '/'."))
+        if not plat.name_is_valid(new):
+            QMessageBox.warning(self, APP_NAME, _("El nombre no es válido. No puede contener estos caracteres: {chars}").format(
+                chars=" ".join(plat.INVALID_NAME_CHARS)))
             return
         dst = os.path.join(os.path.dirname(p), new)
         if os.path.lexists(dst):
@@ -5029,6 +5042,9 @@ de Ubuntu.</p>
 
     # ---------------- herramientas ----------------
     def edit_permissions(self, paths=None):
+        if IS_WINDOWS:
+            QMessageBox.information(self, APP_NAME, _("Disponible por ahora solo en Linux; llegará a Windows en una próxima versión."))
+            return
         paths = paths or self.sel()
         if not paths or not self.guard(*paths):
             return
@@ -5211,7 +5227,11 @@ de Ubuntu.</p>
             p = os.path.join(home, name)
             if os.path.isdir(p):
                 places.append((name, p))
-        places.append((_("Raíz del sistema"), "/"))
+        if IS_WINDOWS:
+            for d in QDir.drives():
+                places.append((QDir.toNativeSeparators(d.absoluteFilePath()), d.absoluteFilePath()))
+        else:
+            places.append((_("Raíz del sistema"), "/"))
         for name, p in places:
             m.addAction(std_icon("folder", QStyle.SP_DirIcon), name).triggered.connect(lambda _, p=p: self.active.tab().navigate(p))
         m.addAction(self.acts["fav_p"])
@@ -5227,6 +5247,9 @@ de Ubuntu.</p>
     def _fill_drives(self, menu=None):
         m = menu or self.drives_menu
         m.clear()
+        if IS_WINDOWS:
+            self._fill_drives_windows(m)
+            return
         usb = read_usb_devices() or {}
         if usb:
             sec = m.addAction(_("Unidades externas (USB, CD/DVD, discos)"))
@@ -5278,6 +5301,23 @@ de Ubuntu.</p>
         m.addAction(_("Raíz del sistema  /")).triggered.connect(lambda: self.active.tab().navigate("/"))
 
     # ---------------- menú contextual ----------------
+    def _fill_drives_windows(self, m):
+        """Unidades de Windows (C:, D:, memorias USB…) para abrirlas en el panel activo."""
+        for v in QStorageInfo.mountedVolumes():
+            if not v.isValid() or not v.isReady():
+                continue
+            root = QDir.toNativeSeparators(v.rootPath())
+            name = v.displayName() if v.displayName() != v.rootPath() else ""
+            free = _("Libre: {v} de {v2}").format(v=human_size(v.bytesAvailable()), v2=human_size(v.bytesTotal()))
+            label = f"{root}  {name}  —  {free}" if name else f"{root}  —  {free}"
+            if v.isReadOnly():
+                label += _(", SOLO LECTURA")
+            a = m.addAction(std_icon("drive-harddisk", QStyle.SP_DriveHDIcon), label)
+            a.triggered.connect(lambda _, p=v.rootPath(): self.active.tab().navigate(p))
+        if not m.actions():
+            a = m.addAction(_("No hay unidades externas conectadas"))
+            a.setEnabled(False)
+
     def context_menu(self, pane, view, pos):
         self.set_active(pane)
         A = self.acts
@@ -5454,8 +5494,15 @@ de Ubuntu.</p>
         self.save_settings()
         from PyQt5.QtNetwork import QLocalServer
         QLocalServer.removeServer(f"hf-file-explorer-{getpass.getuser()}")
-        script = os.path.abspath(sys.argv[0])
         args = [a for a in sys.argv[1:] if a != "--bandeja"]
+        if getattr(sys, "frozen", False):          # ejecutable de Windows
+            srv = getattr(QApplication.instance(), "_hf_server", None)
+            if srv:
+                srv.close()                        # libera la instancia única antes de abrir la nueva
+            subprocess.Popen([sys.executable] + args)
+            QApplication.instance().quit()
+            return
+        script = os.path.abspath(sys.argv[0])
         os.execv(sys.executable, [sys.executable, script] + args)
 
     def save_settings(self):
@@ -5478,6 +5525,12 @@ de Ubuntu.</p>
 
 
 def main():
+    if IS_WINDOWS:     # icono propio en la barra de tareas de Windows
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("hectorfe.HFFileExplorer")
+        except Exception:
+            pass
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("HectorFuentes")
@@ -5502,6 +5555,7 @@ def main():
     QLocalServer.removeServer(name)
     server = QLocalServer()
     server.listen(name)
+    app._hf_server = server
     app.setQuitOnLastWindowClosed(False)
     w = MainWindow()
 

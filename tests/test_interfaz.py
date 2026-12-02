@@ -51,7 +51,8 @@ class PruebasInterfaz(unittest.TestCase):
     def test_navegar(self):
         self.w.left.tab().navigate(self.home.name)
         esperar()
-        self.assertEqual(self.w.left.path, self.home.name)
+        norm = lambda p: os.path.normcase(os.path.realpath(p))
+        self.assertEqual(norm(self.w.left.path), norm(self.home.name))
 
     def test_proteccion_bloquea_escritura(self):
         self.w.protected_roots.add(self.home.name)

@@ -261,7 +261,7 @@ class FileRecord:
             st = os.stat(self.path)
             self.size = st.st_size
             self.mtime = st.st_mtime
-            self.ctime = st.st_ctime
+            self.ctime = None if sys.platform.startswith("win") else st.st_ctime   # en Windows es la creación
             self.attrs = stat.filemode(st.st_mode)
             if self.name.startswith("."):
                 self.attrs += " H"
@@ -274,11 +274,11 @@ class FileRecord:
 
 def _open_noatime(path):
     """Lectura sin alterar la fecha de último acceso (O_NOATIME) cuando el sistema lo permite."""
-    flags = os.O_RDONLY | getattr(os, "O_NOATIME", 0)
+    base = os.O_RDONLY | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags)
+        fd = os.open(path, base | getattr(os, "O_NOATIME", 0))
     except PermissionError:
-        fd = os.open(path, os.O_RDONLY)
+        fd = os.open(path, base)
     return os.fdopen(fd, "rb", buffering=0)
 
 
@@ -496,6 +496,8 @@ def iter_wildcard(wildcard, depth=0):
 
 def list_processes():
     out = []
+    if not os.path.isdir("/proc"):      # Windows: no disponible
+        return out
     for d in os.listdir("/proc"):
         if not d.isdigit():
             continue

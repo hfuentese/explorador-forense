@@ -76,6 +76,7 @@ class PruebasHash(unittest.TestCase):
         self.assertIn(hashlib.md5(self.datos).hexdigest(), texto)
 
 
+@unittest.skipIf(sys.platform.startswith("win"), "La copia forense bit a bit es solo para Linux por ahora")
 class PruebasCopiaForense(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

@@ -14,6 +14,7 @@ reiniciar el programa.
 
 import json
 import os
+import sys
 
 # código: (nombre nativo, idioma del que hereda o None)
 LANGUAGES = {
@@ -32,6 +33,8 @@ SOURCE = "es_MX"
 
 _DIRS = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "idiomas"),
          "/usr/share/hf-file-explorer/idiomas"]
+if getattr(sys, "_MEIPASS", None):           # ejecutable de Windows (PyInstaller)
+    _DIRS.insert(0, os.path.join(sys._MEIPASS, "idiomas"))
 _catalog = {}
 current = SOURCE
 
@@ -69,6 +72,13 @@ def system_language():
         v = os.environ.get(var, "")
         if v and v not in ("C", "POSIX") and not v.startswith("C."):
             return closest(v.split(":")[0])
+    try:                                  # Windows (y otros) no usan LANG: se pregunta a Qt
+        from PyQt5.QtCore import QLocale
+        name = QLocale.system().name()
+        if name and name != "C":
+            return closest(name)
+    except Exception:
+        pass
     return SOURCE
 
 
